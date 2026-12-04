@@ -2552,7 +2552,7 @@ namespace VerwaltungKST1127.Kardex
             this.Label13.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(70)))), ((int)(((byte)(91)))), ((int)(((byte)(115)))));
             this.Label13.Location = new System.Drawing.Point(20, 50);
             this.Label13.Name = "Label13";
-            this.Label13.Size = new System.Drawing.Size(125, 24);
+            this.Label13.Size = new System.Drawing.Size(106, 24);
             this.Label13.TabIndex = 1;
             this.Label13.Text = "Inhalt";
             // 
@@ -2600,7 +2600,7 @@ namespace VerwaltungKST1127.Kardex
             this.Label11.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(70)))), ((int)(((byte)(91)))), ((int)(((byte)(115)))));
             this.Label11.Location = new System.Drawing.Point(20, 88);
             this.Label11.Name = "Label11";
-            this.Label11.Size = new System.Drawing.Size(125, 24);
+            this.Label11.Size = new System.Drawing.Size(106, 24);
             this.Label11.TabIndex = 5;
             this.Label11.Text = "Anzahl Löcher";
             // 
@@ -2648,7 +2648,7 @@ namespace VerwaltungKST1127.Kardex
             this.Label7.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(70)))), ((int)(((byte)(91)))), ((int)(((byte)(115)))));
             this.Label7.Location = new System.Drawing.Point(20, 126);
             this.Label7.Name = "Label7";
-            this.Label7.Size = new System.Drawing.Size(125, 24);
+            this.Label7.Size = new System.Drawing.Size(106, 24);
             this.Label7.TabIndex = 9;
             this.Label7.Text = "Bemerkungen";
             // 

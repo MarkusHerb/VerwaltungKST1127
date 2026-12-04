@@ -8,6 +8,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Projektmappenelemente", "Projektmappenelemente", "{5EBF8BB7-15F8-4EA5-8AF3-51D52FBB00F3}"
 	ProjectSection(SolutionItems) = preProject
 		P:\TEDuTOZ\Auftragsverwaltung Daten\VerwaltungKst1127\Bilder\electromagnetic_spectrum_icon.ico = P:\TEDuTOZ\Auftragsverwaltung Daten\VerwaltungKst1127\Bilder\electromagnetic_spectrum_icon.ico
+		PromptFühreNichtsAus.txt = PromptFühreNichtsAus.txt
 	EndProjectSection
 EndProject
 Global

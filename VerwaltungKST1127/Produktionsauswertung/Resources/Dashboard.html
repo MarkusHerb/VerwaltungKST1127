@@ -1,731 +1,828 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="utf-8" />
-<title>Produktion Gestern</title>
-<!--
-  Cockpit-Style Dashboard für "Produktion Gestern".
-  Daten werden vom WinForms-Host injiziert: window.__DASHBOARD_DATA__
-  Visualisierung: Apache ECharts (CDN). Für Offline-Betrieb kann
-  echarts.min.js neben der EXE abgelegt und der Pfad unten ersetzt werden.
--->
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
-<style>
-  :root {
-    --bg-0: #111731;
-    --bg-1: #161d3a;
-    --bg-2: #202a5a;
-    --glass: rgba(255, 255, 255, 0.04);
-    --glass-stroke: rgba(255, 255, 255, 0.08);
-    --txt-0: #f3f6ff;
-    --txt-1: #aab1c8;
-    --txt-2: #6b7390;
-    --accent-1: #7ad7ff;   /* cyan */
-    --accent-2: #b283ff;   /* violet */
-    --accent-3: #ffd166;   /* yellow */
-    --accent-4: #06d6a0;   /* green */
-    --accent-5: #ef476f;   /* red */
-  }
+    <meta charset="utf-8" />
+    <title>Produktion Gestern</title>
+    <!--
+      Cockpit-Style Dashboard für "Produktion Gestern".
+      Daten werden vom WinForms-Host injiziert: window.__DASHBOARD_DATA__
+      Visualisierung: Apache ECharts (CDN). Für Offline-Betrieb kann
+      echarts.min.js neben der EXE abgelegt und der Pfad unten ersetzt werden.
+    -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+           :root {
+               --bg-0: #111731;
+               --bg-1: #161d3a;
+               --bg-2: #202a5a;
+               --glass: rgba(255, 255, 255, 0.04);
+               --glass-stroke: rgba(255, 255, 255, 0.08);
+               --txt-0: #f3f6ff;
+               --txt-1: #aab1c8;
+               --txt-2: #6b7390;
+               --accent-1: #7ad7ff; /* cyan */
+               --accent-2: #b283ff; /* violet */
+               --accent-3: #ffd166; /* yellow */
+               --accent-4: #06d6a0; /* green */
+               --accent-5: #ef476f; /* red */
+           }
 
-  * { box-sizing: border-box; }
+           * {
+               box-sizing: border-box;
+           }
 
-  html, body {
-    margin: 0; padding: 0;
-    /* Genau die Viewport-Hoehe fuellen, nichts scrollt. Das Dashboard
-       skaliert dadurch beim Wechsel zwischen Monitoren live mit. */
-    height: 100%;
-    overflow: hidden;
-    background: radial-gradient(ellipse at top left, #1a2350 0%, #0b1020 60%) fixed;
-    color: var(--txt-0);
-    font-family: "Segoe UI", "Inter", system-ui, sans-serif;
-  }
+           html, body {
+               margin: 0;
+               padding: 0;
+               /* Genau die Viewport-Hoehe fuellen, nichts scrollt. Das Dashboard
+          skaliert dadurch beim Wechsel zwischen Monitoren live mit. */
+               height: 100%;
+               overflow: hidden;
+               background: radial-gradient(ellipse at top left, #1a2350 0%, #0b1020 60%) fixed;
+               color: var(--txt-0);
+               font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+           }
 
-  /* dezenter, animierter Sternen-Hintergrund */
-  body::before {
-    content: "";
-    position: fixed; inset: 0;
-    background-image:
-      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.5), transparent 60%),
-      radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.35), transparent 60%),
-      radial-gradient(1px 1px at 40% 50%, rgba(255,255,255,0.3), transparent 60%),
-      radial-gradient(2px 2px at 90% 30%, rgba(122,215,255,0.25), transparent 60%);
-    pointer-events: none;
-    z-index: 0;
-    animation: drift 60s linear infinite;
-  }
-  @keyframes drift { 0%{transform:translateY(0)} 100%{transform:translateY(-40px)} }
+               /* dezenter, animierter Sternen-Hintergrund */
+               body::before {
+                   content: "";
+                   position: fixed;
+                   inset: 0;
+                   background-image: radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.5), transparent 60%), radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.35), transparent 60%), radial-gradient(1px 1px at 40% 50%, rgba(255,255,255,0.3), transparent 60%), radial-gradient(2px 2px at 90% 30%, rgba(122,215,255,0.25), transparent 60%);
+                   pointer-events: none;
+                   z-index: 0;
+                   animation: drift 60s linear infinite;
+               }
 
-  .layout {
-    position: relative; z-index: 1;
-    /* Exakt Viewport-Hoehe; kompakte Aussenabstaende, damit sowohl
-       3560x1440 als auch 1920x1080 ohne Scrollbalken vollstaendig passen. */
-    height: 100vh;
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+           @keyframes drift {
+               0% {
+                   transform: translateY(0)
+               }
 
-  .header {
-    display: flex; align-items: center; justify-content: space-between;
-    flex: 0 0 auto;
-  }
-  .title {
-    font-size: clamp(20px, 1.7vw, 28px);
-    font-weight: 600; letter-spacing: 0.5px;
-    background: linear-gradient(90deg, #fff 10%, var(--accent-1) 60%, var(--accent-2) 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .subtitle { color: var(--txt-1); font-size: clamp(12px, 0.95vw, 14px); margin-top: 2px; }
+               100% {
+                   transform: translateY(-40px)
+               }
+           }
 
-  /* KPI Cards mit Glassmorphism + Count-Up */
-  .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 10px;
-    flex: 0 0 auto;
-  }
-  .kpi {
-    background: var(--glass);
-    border: 1px solid var(--glass-stroke);
-    border-radius: 14px;
-    padding: 8px 14px;
-    backdrop-filter: blur(10px);
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.2s ease;
-  }
-  .kpi:hover { transform: translateY(-2px); }
-  .kpi::before {
-    content: "";
-    position: absolute; top: 0; left: 0; right: 0; height: 3px;
-    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
-    opacity: 0.85;
-  }
-  .kpi.green::before  { background: linear-gradient(90deg, var(--accent-4), var(--accent-1)); }
-  .kpi.yellow::before { background: linear-gradient(90deg, var(--accent-3), var(--accent-5)); }
-  .kpi.red::before    { background: linear-gradient(90deg, var(--accent-5), var(--accent-2)); }
+           .layout {
+               position: relative;
+               z-index: 1;
+               /* Exakt Viewport-Hoehe; kompakte Aussenabstaende, damit sowohl
+          3560x1440 als auch 1920x1080 ohne Scrollbalken vollstaendig passen. */
+               height: 100vh;
+               padding: 12px 16px;
+               display: flex;
+               flex-direction: column;
+               gap: 10px;
+           }
 
-  .kpi-label { color: var(--txt-2); font-size: clamp(10px, 0.7vw, 12px); text-transform: uppercase; letter-spacing: 1px; }
-  .kpi-value {
-    font-size: clamp(18px, 1.8vw, 30px);
-    font-weight: 600; margin-top: 2px;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-  }
-  .kpi-suffix { font-size: clamp(11px, 0.85vw, 14px); color: var(--txt-1); margin-left: 4px; font-weight: 400; }
+           .header {
+               display: flex;
+               align-items: center;
+               justify-content: space-between;
+               flex: 0 0 auto;
+           }
 
-  .grid {
-    display: grid;
-    grid-template-columns: 1.6fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 10px;
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .panel {
-    background: var(--glass);
-    border: 1px solid var(--glass-stroke);
-    border-radius: 14px;
-    padding: 8px 12px 6px;
-    backdrop-filter: blur(10px);
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .panel-title {
-    font-size: clamp(10px, 0.75vw, 12px); text-transform: uppercase; letter-spacing: 1.2px;
-    color: var(--txt-1); margin: 0 0 4px;
-    flex: 0 0 auto;
-  }
-  .panel-title span.muted { color: var(--txt-2); text-transform: none; letter-spacing: 0; font-size: clamp(10px, 0.78vw, 12px); }
+           .title {
+               font-size: clamp(20px, 1.7vw, 28px);
+               font-weight: 600;
+               letter-spacing: 0.5px;
+               background: linear-gradient(90deg, #fff 10%, var(--accent-1) 60%, var(--accent-2) 100%);
+               -webkit-background-clip: text;
+               background-clip: text;
+               color: transparent;
+           }
 
-  /* Charts füllen das verbleibende Panel — keine festen Pixelhöhen mehr,
-     damit das Layout auf jedem Monitor (1080 / 1440 / mehr) passt. */
-  .chart {
-    flex: 1 1 auto;
-    min-height: 0;
-    width: 100%;
-  }
-  #heatmap, #timeline, #treemap, #rezepte { width: 100%; height: 100%; }
+           .subtitle {
+               color: var(--txt-1);
+               font-size: clamp(12px, 0.95vw, 14px);
+               margin-top: 2px;
+           }
 
-  /* Sehr schmale Viewports (z. B. Notebook 1366×768): KPI-Karten umbrechen,
-     damit Werte nicht abgeschnitten werden. */
-  @media (max-width: 1500px) {
-    .kpi-row { grid-template-columns: repeat(3, 1fr); }
-  }
-  @media (max-width: 900px) {
-    .grid { grid-template-columns: 1fr; grid-template-rows: auto; }
-    .kpi-row { grid-template-columns: repeat(2, 1fr); }
-  }
+           /* KPI Cards mit Glassmorphism + Count-Up */
+           .kpi-row {
+               display: grid;
+               grid-template-columns: repeat(6, 1fr);
+               gap: 10px;
+               flex: 0 0 auto;
+           }
 
-  /* leere Daten */
-  .empty {
-    display: flex; align-items: center; justify-content: center;
-    height: 100%;
-    color: var(--txt-2); font-style: italic; font-size: 14px;
-  }
+           .kpi {
+               background: var(--glass);
+               border: 1px solid var(--glass-stroke);
+               border-radius: 14px;
+               padding: 8px 14px;
+               backdrop-filter: blur(10px);
+               position: relative;
+               overflow: hidden;
+               transition: transform 0.2s ease;
+           }
 
-  /* Anlagen-Chips unter der Treemap – garantieren, dass auch winzige
-     Anlagen (z. B. A60 mit 1 Charge) jederzeit lesbar bleiben. */
-  .anlage-chips {
-    display: flex; flex-wrap: wrap; gap: 4px;
-    padding: 4px 2px 0;
-    flex: 0 0 auto;
-    max-height: 56px;
-    overflow: hidden;
-  }
-  .chip {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 2px 6px; border-radius: 5px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid var(--glass-stroke);
-    font-size: 10px; color: var(--txt-0);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.3;
-  }
-  .chip-dot {
-    width: 10px; height: 10px; border-radius: 2px; flex: 0 0 auto;
-  }
-  .chip .chip-label { color: var(--txt-1); }
-</style>
+               .kpi:hover {
+                   transform: translateY(-2px);
+               }
+
+               .kpi::before {
+                   content: "";
+                   position: absolute;
+                   top: 0;
+                   left: 0;
+                   right: 0;
+                   height: 3px;
+                   background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+                   opacity: 0.85;
+               }
+
+               .kpi.green::before {
+                   background: linear-gradient(90deg, var(--accent-4), var(--accent-1));
+               }
+
+               .kpi.yellow::before {
+                   background: linear-gradient(90deg, var(--accent-3), var(--accent-5));
+               }
+
+               .kpi.red::before {
+                   background: linear-gradient(90deg, var(--accent-5), var(--accent-2));
+               }
+
+           .kpi-label {
+               color: var(--txt-2);
+               font-size: clamp(10px, 0.7vw, 12px);
+               text-transform: uppercase;
+               letter-spacing: 1px;
+           }
+
+           .kpi-value {
+               font-size: clamp(18px, 1.8vw, 30px);
+               font-weight: 600;
+               margin-top: 2px;
+               font-variant-numeric: tabular-nums;
+               line-height: 1.1;
+           }
+
+           .kpi-suffix {
+               font-size: clamp(11px, 0.85vw, 14px);
+               color: var(--txt-1);
+               margin-left: 4px;
+               font-weight: 400;
+           }
+
+           .grid {
+               display: grid;
+               grid-template-columns: 1.6fr 1fr;
+               grid-template-rows: 1fr 1fr;
+               gap: 10px;
+               flex: 1 1 auto;
+               min-height: 0;
+           }
+
+           .panel {
+               background: var(--glass);
+               border: 1px solid var(--glass-stroke);
+               border-radius: 14px;
+               padding: 8px 12px 6px;
+               backdrop-filter: blur(10px);
+               display: flex;
+               flex-direction: column;
+               min-height: 0;
+               overflow: hidden;
+           }
+
+           .panel-title {
+               font-size: clamp(10px, 0.75vw, 12px);
+               text-transform: uppercase;
+               letter-spacing: 1.2px;
+               color: var(--txt-1);
+               margin: 0 0 4px;
+               flex: 0 0 auto;
+           }
+
+               .panel-title span.muted {
+                   color: var(--txt-2);
+                   text-transform: none;
+                   letter-spacing: 0;
+                   font-size: clamp(10px, 0.78vw, 12px);
+               }
+
+           /* Charts füllen das verbleibende Panel — keine festen Pixelhöhen mehr,
+        damit das Layout auf jedem Monitor (1080 / 1440 / mehr) passt. */
+           .chart {
+               flex: 1 1 auto;
+               min-height: 0;
+               width: 100%;
+           }
+
+           #heatmap, #timeline, #treemap, #rezepte {
+               width: 100%;
+               height: 100%;
+           }
+
+           /* Sehr schmale Viewports (z. B. Notebook 1366×768): KPI-Karten umbrechen,
+        damit Werte nicht abgeschnitten werden. */
+           @media (max-width: 1500px) {
+               .kpi-row {
+                   grid-template-columns: repeat(3, 1fr);
+               }
+           }
+
+           @media (max-width: 900px) {
+               .grid {
+                   grid-template-columns: 1fr;
+                   grid-template-rows: auto;
+               }
+
+               .kpi-row {
+                   grid-template-columns: repeat(2, 1fr);
+               }
+           }
+
+           /* leere Daten */
+           .empty {
+               display: flex;
+               align-items: center;
+               justify-content: center;
+               height: 100%;
+               color: var(--txt-2);
+               font-style: italic;
+               font-size: 14px;
+           }
+
+           /* Anlagen-Chips unter der Treemap – garantieren, dass auch winzige
+        Anlagen (z. B. A60 mit 1 Charge) jederzeit lesbar bleiben. */
+           .anlage-chips {
+               display: flex;
+               flex-wrap: wrap;
+               gap: 4px;
+               padding: 4px 2px 0;
+               flex: 0 0 auto;
+               max-height: 56px;
+               overflow: hidden;
+           }
+
+           .chip {
+               display: inline-flex;
+               align-items: center;
+               gap: 5px;
+               padding: 2px 6px;
+               border-radius: 5px;
+               background: rgba(255,255,255,0.05);
+               border: 1px solid var(--glass-stroke);
+               font-size: 10px;
+               color: var(--txt-0);
+               font-variant-numeric: tabular-nums;
+               line-height: 1.3;
+           }
+
+           .chip-dot {
+               width: 10px;
+               height: 10px;
+               border-radius: 2px;
+               flex: 0 0 auto;
+           }
+
+           .chip .chip-label {
+               color: var(--txt-1);
+           }
+    </style>
 </head>
 <body>
-<div class="layout">
-  <div class="header">
-    <div>
-      <div class="title">Produktionsübersicht</div>
-      <div class="subtitle" id="hd-subtitle">Lade Daten...</div>
+    <div class="layout">
+        <div class="header">
+            <div>
+                <div class="title">Produktionsübersicht</div>
+                <div class="subtitle" id="hd-subtitle">Lade Daten...</div>
+            </div>
+            <div class="subtitle" id="hd-now"></div>
+        </div>
+
+        <!-- KPI-Karten -->
+        <div class="kpi-row">
+            <div class="kpi green">
+                <div class="kpi-label">Gesamt Stk</div>
+                <div class="kpi-value" data-target="0" id="kpi-stk">0</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Chargen</div>
+                <div class="kpi-value" data-target="0" id="kpi-chargen">0</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Proben</div>
+                <div class="kpi-value" data-target="0" id="kpi-proben">0</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Versch. Artikel · Rezepte</div>
+                <div class="kpi-value" style="display:flex;align-items:baseline;gap:12px;">
+                    <span><span id="kpi-art">0</span><span class="kpi-suffix" style="margin-left:4px;">Art.</span></span>
+                    <span style="color:var(--txt-2);">·</span>
+                    <span><span id="kpi-rez">0</span><span class="kpi-suffix" style="margin-left:4px;">Rez.</span></span>
+                </div>
+            </div>
+            <div class="kpi yellow">
+                <div class="kpi-label">Produktivzeit</div>
+                <div class="kpi-value"><span data-target="0" id="kpi-prod">0</span><span class="kpi-suffix">h</span></div>
+            </div>
+            <div class="kpi red">
+                <div class="kpi-label">Fehlerzeit</div>
+                <div class="kpi-value"><span data-target="0" id="kpi-fehler">0</span><span class="kpi-suffix">h</span></div>
+            </div>
+        </div>
+
+        <!-- Charts-Grid -->
+        <div class="grid">
+            <div class="panel" style="grid-column: 1 / 2;">
+                <div class="panel-title">Heatmap <span class="muted">— Stückzahl je Stunde × Anlage (anteilig nach Produktivzeit)</span></div>
+                <div class="chart"><div id="heatmap"></div></div>
+            </div>
+            <div class="panel" style="grid-column: 2 / 3;">
+                <div class="panel-title">Artikel-Mix <span class="muted">— Anlage → Artikel (Klick zoomt rein, Ziehen = Pan)</span></div>
+                <div class="chart"><div id="treemap"></div></div>
+                <div id="treemap-chips" class="anlage-chips"></div>
+            </div>
+            <div class="panel" style="grid-column: 1 / 2;">
+                <div class="panel-title">Timeline <span class="muted">— Produktiv (grün) vs. Fehler (rot) · je Anlage: Σ Produktiv · Fehler · Chargen</span></div>
+                <div class="chart"><div id="timeline"></div></div>
+            </div>
+            <div class="panel" style="grid-column: 2 / 3;">
+                <div class="panel-title">Rezept-Verteilung <span class="muted">— Anzahl Chargen</span></div>
+                <div class="chart" id="rezepte-wrap" style="overflow:auto;"><div id="rezepte"></div></div>
+            </div>
+        </div>
     </div>
-    <div class="subtitle" id="hd-now"></div>
-  </div>
 
-  <!-- KPI-Karten -->
-  <div class="kpi-row">
-    <div class="kpi green">
-      <div class="kpi-label">Gesamt Stk</div>
-      <div class="kpi-value" data-target="0" id="kpi-stk">0</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Chargen</div>
-      <div class="kpi-value" data-target="0" id="kpi-chargen">0</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Proben</div>
-      <div class="kpi-value" data-target="0" id="kpi-proben">0</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Versch. Artikel · Rezepte</div>
-      <div class="kpi-value" style="display:flex;align-items:baseline;gap:12px;">
-        <span><span id="kpi-art">0</span><span class="kpi-suffix" style="margin-left:4px;">Art.</span></span>
-        <span style="color:var(--txt-2);">·</span>
-        <span><span id="kpi-rez">0</span><span class="kpi-suffix" style="margin-left:4px;">Rez.</span></span>
-      </div>
-    </div>
-    <div class="kpi yellow">
-      <div class="kpi-label">Produktivzeit</div>
-      <div class="kpi-value"><span data-target="0" id="kpi-prod">0</span><span class="kpi-suffix">h</span></div>
-    </div>
-    <div class="kpi red">
-      <div class="kpi-label">Fehlerzeit</div>
-      <div class="kpi-value"><span data-target="0" id="kpi-fehler">0</span><span class="kpi-suffix">h</span></div>
-    </div>
-  </div>
+    <script>
+        (function () {
+            // ─── Daten-Bezug ───────────────────────────────────────────────────────────
+            // Der WinForms-Host injiziert vor dem Laden window.__DASHBOARD_DATA__.
+            const data = window.__DASHBOARD_DATA__ || null;
 
-  <!-- Charts-Grid -->
-  <div class="grid">
-    <div class="panel" style="grid-column: 1 / 2;">
-      <div class="panel-title">Heatmap <span class="muted">— Stückzahl je Stunde × Anlage (anteilig nach Produktivzeit)</span></div>
-      <div class="chart"><div id="heatmap"></div></div>
-    </div>
-    <div class="panel" style="grid-column: 2 / 3;">
-      <div class="panel-title">Artikel-Mix <span class="muted">— Anlage → Artikel (Klick zoomt rein, Ziehen = Pan)</span></div>
-      <div class="chart"><div id="treemap"></div></div>
-      <div id="treemap-chips" class="anlage-chips"></div>
-    </div>
-    <div class="panel" style="grid-column: 1 / 2;">
-      <div class="panel-title">Timeline <span class="muted">— Produktiv (grün) vs. Fehler (rot) · je Anlage: Σ Produktiv · Fehler · Chargen</span></div>
-      <div class="chart"><div id="timeline"></div></div>
-    </div>
-    <div class="panel" style="grid-column: 2 / 3;">
-      <div class="panel-title">Rezept-Verteilung <span class="muted">— Anzahl Chargen</span></div>
-      <div class="chart" id="rezepte-wrap" style="overflow:auto;"><div id="rezepte"></div></div>
-    </div>
-  </div>
-</div>
-
-<script>
-(function () {
-  // ─── Daten-Bezug ───────────────────────────────────────────────────────────
-  // Der WinForms-Host injiziert vor dem Laden window.__DASHBOARD_DATA__.
-  const data = window.__DASHBOARD_DATA__ || null;
-
-  if (!data) {
-    document.querySelector('.layout').innerHTML =
-      '<div class="empty" style="height:80vh">Keine Daten verfügbar.</div>';
-    return;
-  }
-
-  document.getElementById('hd-subtitle').textContent = data.DatumLang || data.Datum || '';
-  document.getElementById('hd-now').textContent =
-    'Stand: ' + new Date().toLocaleString('de-DE');
-
-  // ─── KPI Count-Up Animation ───────────────────────────────────────────────
-  function countUp(el, target, decimals) {
-    decimals = decimals || 0;
-    const dur = 1100;
-    const start = performance.now();
-    function tick(now) {
-      const p = Math.min((now - start) / dur, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      const val = target * eased;
-      el.textContent = decimals > 0
-        ? val.toFixed(decimals).replace('.', ',')
-        : Math.round(val).toLocaleString('de-DE');
-      if (p < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-
-  countUp(document.getElementById('kpi-stk'),     data.GesamtStk || 0);
-  countUp(document.getElementById('kpi-chargen'), data.AnzahlChargen || 0);
-  countUp(document.getElementById('kpi-proben'),  data.AnzahlProben || 0);
-  countUp(document.getElementById('kpi-art'),     data.AnzahlArtikel || 0);
-  countUp(document.getElementById('kpi-rez'),     data.AnzahlRezepte || 0);
-  countUp(document.getElementById('kpi-prod'),    data.ProduktivStunden || 0, 2);
-  countUp(document.getElementById('kpi-fehler'),  data.FehlerStunden || 0, 1);
-
-  // ─── Resize-Helper ────────────────────────────────────────────────────────
-  // Statt einmalig 'window.resize' zu hören, beobachten wir jedes Chart-Element
-  // direkt. Damit reagieren die Charts auch dann zuverlässig, wenn der Host
-  // (WinForms-Fenster) zwischen Monitoren mit unterschiedlicher Auflösung
-  // verschoben wird oder das Layout per Flex-Grid umfließt.
-  const chartInstances = [];
-  function bindResize(chart, el) {
-    chartInstances.push(chart);
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(() => {
-        // requestAnimationFrame entkoppelt vom Layout-Pass und vermeidet
-        // ResizeObserver-Loop-Warnungen.
-        requestAnimationFrame(() => chart.resize());
-      });
-      ro.observe(el);
-    }
-  }
-  // Fallback + zusätzlicher Trigger beim Fensterwechsel.
-  window.addEventListener('resize', () => {
-    chartInstances.forEach(c => c.resize());
-  });
-
-  // ─── Globale Chart-Optionen ───────────────────────────────────────────────
-  const textColor = '#aab1c8';
-  const axisLine  = 'rgba(255,255,255,0.08)';
-  const splitLine = 'rgba(255,255,255,0.05)';
-
-  const baseTooltip = {
-    backgroundColor: 'rgba(17, 23, 46, 0.95)',
-    borderColor: 'rgba(122,215,255,0.4)',
-    borderWidth: 1,
-    textStyle: { color: '#f3f6ff', fontSize: 12 },
-    extraCssText: 'backdrop-filter: blur(8px); border-radius: 8px;',
-  };
-
-  // ─── 1) Heatmap: Stk je Stunde × Anlage (geschätzt aus Produktivzeit) ─────
-  (function renderHeatmap() {
-    const anlagen = (data.Anlagen || []).map(a => a.Name);
-    const stunden = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-
-    // value-Array pro Zelle: [stundeIdx, anlageIdx, stk, minuten]
-    let maxStk = 0;
-    const zellen = (data.Heatmap || []).map(z => {
-      const stk = z.Stk || 0;
-      if (stk > maxStk) maxStk = stk;
-      return [z.Stunde, anlagen.indexOf(z.Anlage), stk, z.Minuten || 0];
-    }).filter(z => z[1] >= 0 && z[2] > 0);
-
-    const container = document.getElementById('heatmap');
-    if (zellen.length === 0) {
-      container.innerHTML = '<div class="empty">Keine Daten</div>';
-      return;
-    }
-
-    // 4 diskrete Stufen mit hübschen runden Grenzen.
-    // Tagesmaximum auf den nächsten Schritt (50/100/200/…) aufrunden,
-    // dann in 4 Buckets teilen.
-    function roundUpStep(n) {
-      if (n <= 100)  return 100;
-      if (n <= 200)  return 200;
-      if (n <= 400)  return 400;
-      if (n <= 800)  return 800;
-      if (n <= 1500) return 1500;
-      return Math.ceil(n / 1000) * 1000;
-    }
-    const niceMax = roundUpStep(Math.max(maxStk, 1));
-    const q = niceMax / 4;
-    const pieces = [
-      { gt: 0,     lte: q,        label: '1 – '   + q,           color: 'rgba(122,215,255,0.45)' },
-      { gt: q,     lte: q * 2,    label: (q+1)    + ' – ' + q*2, color: 'rgba(178,131,255,0.70)' },
-      { gt: q * 2, lte: q * 3,    label: (q*2+1)  + ' – ' + q*3, color: 'rgba(255,180,90,0.85)'  },
-      { gt: q * 3,                label: '> '     + q*3,         color: 'rgba(239,71,111,0.95)'  },
-    ];
-
-    const chart = echarts.init(container, null, { renderer: 'canvas' });
-    chart.setOption({
-      tooltip: {
-        ...baseTooltip,
-        formatter: p => `<b>${anlagen[p.value[1]]}</b> · ${stunden[p.value[0]]}:00–${stunden[p.value[0]]}:59<br/>
-          <span style="color:#7ad7ff">${p.value[2].toLocaleString('de-DE')} Stk</span>
-          <span style="color:#6b7390"> · ${p.value[3]} Min produktiv</span>`,
-      },
-      grid: { top: 16, left: 50, right: 24, bottom: 52 },
-      xAxis: {
-        type: 'category', data: stunden,
-        axisLine: { lineStyle: { color: axisLine } },
-        axisLabel: { color: textColor, fontSize: 10 },
-        splitArea: { show: false },
-      },
-      yAxis: {
-        type: 'category', data: anlagen, inverse: true,
-        axisLine: { lineStyle: { color: axisLine } },
-        axisLabel: { color: textColor, fontSize: 11 },
-        splitArea: { show: false },
-      },
-      visualMap: {
-        show: true,
-        type: 'piecewise',
-        pieces: pieces,
-        orient: 'horizontal',
-        left: 'center',
-        bottom: 4,
-        itemWidth: 16,
-        itemHeight: 12,
-        itemGap: 10,
-        textStyle: { color: textColor, fontSize: 10 },
-        textGap: 4,
-        dimension: 2,   // Farbe nach Stk (value[2])
-      },
-      series: [{
-        name: 'Stk/h',
-        type: 'heatmap',
-        data: zellen,
-        progressive: 1000,
-        animation: true,
-        animationDuration: 900,
-        itemStyle: { borderRadius: 4, borderColor: 'rgba(0,0,0,0.2)', borderWidth: 1 },
-        emphasis: {
-          itemStyle: {
-            shadowBlur: 14,
-            shadowColor: 'rgba(122,215,255,0.6)',
-          }
-        },
-      }]
-    });
-    bindResize(chart, container);
-  })();
-
-  // ─── 2) Timeline (Custom Series, Gantt-Stil) ──────────────────────────────
-  (function renderTimeline() {
-    const anlagen = (data.Anlagen || []).map(a => a.Name);
-    const bloecke = data.Timeline || [];
-
-    if (bloecke.length === 0) {
-      document.getElementById('timeline').innerHTML = '<div class="empty">Keine Timeline-Daten</div>';
-      return;
-    }
-
-    // Tages-Summen je Anlage für die Achsenbeschriftung: produktive Zeit,
-    // Fehlerzeit und Anzahl Chargen über den gesamten Tag.
-    const anlageInfo = {};
-    (data.Anlagen || []).forEach(a => {
-      anlageInfo[a.Name] = {
-        prod: a.ProduktivStunden || 0,
-        fehler: a.FehlerStunden || 0,
-        chargen: a.Chargen || 0,
-      };
-    });
-    const fmtH = h => (h || 0).toFixed(1).replace('.', ',') + ' h';
-
-    // category-Index pro Anlage
-    const idxMap = {};
-    anlagen.forEach((a, i) => idxMap[a] = i);
-
-    const items = bloecke
-      .filter(b => idxMap[b.Anlage] !== undefined)
-      .map(b => ({
-        name: b.Info || '',
-        value: [idxMap[b.Anlage], b.StartMs, b.EndeMs, b.Typ],
-        itemStyle: {
-          color: b.Typ === 'fehler' ? '#ef476f' : '#06d6a0',
-          opacity: b.Typ === 'fehler' ? 0.9 : 0.75,
-          borderRadius: 3,
-        }
-      }));
-      // Die Blöcke (Produktivzeit/Fehlerzeit) werden als Custom Series mit Rechtecken
-    function renderItem(params, api) {
-      const categoryIndex = api.value(0);
-      const start = api.coord([api.value(1), categoryIndex]);
-      const end   = api.coord([api.value(2), categoryIndex]);
-      const height = api.size([0, 1])[1] * 0.55;
-      const rect = {
-        x: start[0], y: start[1] - height / 2,
-        width: Math.max(end[0] - start[0], 1.5),
-        height: height,
-      };
-      return {
-        type: 'rect',
-        transition: ['shape'],
-        shape: rect,
-        style: api.style(),
-      };
-    }
-
-    // Hilfsfunktion: Millisekunden in "hh:mm:ss" umwandeln, damit die Tooltip-Zeiten lesbar sind.
-    function fmtMs(ms) {
-      const total = Math.round(ms / 1000);
-      const hh = String(Math.floor(total / 3600)).padStart(2, '0');
-      const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
-      const ss = String(total % 60).padStart(2, '0');
-      return `${hh}:${mm}:${ss}`;
-    }
-
-    const timelineEl = document.getElementById('timeline');
-    const chart = echarts.init(timelineEl, null, { renderer: 'canvas' });
-    chart.setOption({
-      tooltip: {
-        ...baseTooltip,
-        formatter: p => {
-          const a = anlagen[p.value[0]];
-          return `<b>${a}</b> · ${p.value[3] === 'fehler' ? 'Fehler' : 'Produktiv'}<br/>
-            ${fmtMs(p.value[1])} → ${fmtMs(p.value[2])}<br/>
-            <span style="color:#7ad7ff">${p.name}</span>`;
-        }
-      },
-        grid: { top: 22, left: 132, right: 24, bottom: 60 },
-        // HIER EINFÜGEN: Das neue dataZoom-Array
-        dataZoom: [
-            { type: 'inside', filterMode: 'weakFilter' },
-            { type: 'slider', height: 12, bottom: 8 }
-        ],
-        // ENDE EINFÜGEN
-      xAxis: {
-        type: 'value', min: 0, max: 24 * 3600 * 1000,
-        interval: 2 * 3600 * 1000,
-        axisLine: { lineStyle: { color: axisLine } },
-        axisLabel: { color: textColor, fontSize: 10, formatter: v => fmtMs(v).substring(0, 5) },
-        splitLine: { lineStyle: { color: splitLine } },
-      },
-      yAxis: {
-        type: 'category', data: anlagen, inverse: true,
-        axisLine: { lineStyle: { color: axisLine } },
-        axisLabel: {
-          color: textColor, fontSize: 11, align: 'right', lineHeight: 14,
-          interval: 0,   // alle Anlagen erzwingen – sonst werden auf kleineren
-                         // Bildschirmen die Randzeilen (A20/A65) ausgeblendet
-          // Pro Anlage: Name + Tages-Summen kompakt in einer 2. Zeile, damit die
-          // Beschriftung auch auf niedrigeren Bildschirmen vollständig passt.
-          formatter: name => {
-            const info = anlageInfo[name];
-            if (!info) return '{n|' + name + '}';
-            return '{n|' + name + '}\n{p|' + fmtH(info.prod) + '}{s| · }{f|' + fmtH(info.fehler) + '}{s| · }{c|' + info.chargen + ' Ch.}';
-          },
-          rich: {
-            n: { color: '#f3f6ff', fontSize: 12, fontWeight: 600, padding: [0, 0, 1, 0] },
-            p: { color: '#06d6a0', fontSize: 10 },
-            f: { color: '#ef476f', fontSize: 10 },
-            c: { color: '#6b7390', fontSize: 10 },
-            s: { color: '#6b7390', fontSize: 10 },
-          },
-        },
-      },
-      series: [{
-        type: 'custom',
-        renderItem: renderItem,
-        encode: { x: [1, 2], y: 0 },
-        data: items,
-        animationDuration: 900,
-      }]
-    });
-    bindResize(chart, timelineEl);
-  })();
-
-  // ─── 3) Treemap: Anlage → Artikel ─────────────────────────────────────────
-  (function renderTreemap() {
-    // Anlagen aufsteigend nach Nummer sortieren (A20 zuerst, A65 zuletzt),
-    // damit die Reihenfolge zur Heatmap/Timeline passt.
-    const baum = (data.ArtikelBaum || []).slice().sort((a, b) =>
-      (a.Name || '').localeCompare(b.Name || '', 'de', { numeric: true })
-    );
-    if (baum.length === 0) {
-      document.getElementById('treemap').innerHTML = '<div class="empty">Keine Artikeldaten</div>';
-      return;
-    }
-    const pal = ['#7ad7ff', '#b283ff', '#06d6a0', '#ffd166', '#ef476f',
-                 '#5cdbd3', '#ffa657', '#9b87f5', '#84d2f6', '#f6b2d2'];
-
-    const treemapEl = document.getElementById('treemap');
-    const chart = echarts.init(treemapEl, null, { renderer: 'canvas' });
-    chart.setOption({
-      tooltip: {
-        ...baseTooltip,
-        formatter: info =>
-          `<b>${info.name}</b><br/><span style="color:#7ad7ff">${
-            Number(info.value).toLocaleString('de-DE')} Stk</span>`,
-      },
-      series: [{
-        type: 'treemap',
-        data: baum.map((n, i) => ({
-          name: n.Name, value: n.Value,
-          itemStyle: { color: pal[i % pal.length] },
-          children: (n.Children || []).map(c => ({ name: c.Name, value: c.Value })),
-        })),
-        // Zoom/Pan ermöglichen, damit der User in winzige Anlagen-Kacheln
-        // (z. B. A60 mit nur einer Charge) hineinzoomen kann. Klick zoomt direkt
-        // auf den Knoten.
-        roam: 'move', nodeClick: 'zoomToNode',
-        // Breadcrumb (Klick-Box zum Rauszoomen) deutlich hervorheben –
-        // sonst übersieht man, dass man hier auf "Alle" zurück muss,
-        // sobald man auf eine einzelne Anlage gezoomt hat.
-        breadcrumb: {
-          show: true, top: 6, left: 8, height: 26,
-          emptyItemWidth: 28,
-          itemStyle: {
-            color: 'rgba(122,215,255,0.18)',
-            borderColor: 'rgba(122,215,255,0.95)',
-            borderWidth: 1.5,
-            shadowBlur: 8,
-            shadowColor: 'rgba(122,215,255,0.6)',
-            textStyle: { color: '#f3f6ff', fontSize: 12, fontWeight: 700 }
-          },
-          emphasis: {
-            itemStyle: {
-              color: 'rgba(122,215,255,0.4)',
-              borderColor: '#7ad7ff',
-              shadowBlur: 14,
-              shadowColor: 'rgba(122,215,255,0.9)',
-              textStyle: { color: '#ffffff' }
+            if (!data) {
+                document.querySelector('.layout').innerHTML =
+                    '<div class="empty" style="height:80vh">Keine Daten verfügbar.</div>';
+                return;
             }
-          }
-        },
-        // Header der Anlagen-Kachel deutlich höher und mit eigenem Hintergrund:
-        // dadurch ist die Anlage selbst dann lesbar, wenn ihr Anteil winzig ist.
-        upperLabel: {
-          show: true, height: 22, color: '#fff', fontSize: 12, fontWeight: 700,
-          backgroundColor: 'rgba(0,0,0,0.30)',
-          borderRadius: 4, padding: [2, 6],
-          formatter: p => p.name + '  ·  ' + Number(p.value).toLocaleString('de-DE') + ' Stk',
-        },
-        label: { show: true, color: '#0b1020', fontWeight: 600,
-                 formatter: '{b}\n{c}', fontSize: 11 },
-        itemStyle: { borderColor: '#0b1020', borderWidth: 3, gapWidth: 3 },
-        levels: [
-          // Wurzel: kräftige Trenner zwischen Anlagen, dadurch werden kleine
-          // Kacheln optisch hervorgehoben statt im Nachbarblock zu verschwinden.
-          { itemStyle: { borderWidth: 0, gapWidth: 6, borderColor: '#0b1020' } },
-          { itemStyle: { borderWidth: 3, gapWidth: 2, borderColor: 'rgba(255,255,255,0.45)' },
-            colorSaturation: [0.35, 0.55] }
-        ],
-        // Beim Hover die Kachel hervorheben (Glow), damit auch sehr kleine
-        // Kacheln beim Drüberfahren klar erkennbar werden.
-        emphasis: {
-          itemStyle: {
-            shadowBlur: 20,
-            shadowColor: 'rgba(255,255,255,0.5)',
-            borderColor: '#fff', borderWidth: 2,
-          }
-        },
-        animationDuration: 1000,
-        animationEasing: 'cubicOut',
-      }]
-    });
-    bindResize(chart, treemapEl);
 
-    // Anlagen-Chips unter der Treemap rendern – stellt sicher, dass auch
-    // sehr kleine Anlagen (z. B. A60 mit 1 Charge) jederzeit lesbar sind,
-    // unabhängig davon, wie winzig ihre Kachel in der Treemap ist.
-    const chipsEl = document.getElementById('treemap-chips');
-    if (chipsEl) {
-      chipsEl.innerHTML = baum.map((n, i) =>
-        `<span class="chip" title="${n.Name}: ${Number(n.Value).toLocaleString('de-DE')} Stk">
-           <span class="chip-dot" style="background:${pal[i % pal.length]}"></span>
-           <b>${n.Name}</b>
-           <span class="chip-label">${Number(n.Value).toLocaleString('de-DE')} Stk</span>
-         </span>`
-      ).join('');
-    }
-  })();
+            document.getElementById('hd-subtitle').textContent = data.DatumLang || data.Datum || '';
+            document.getElementById('hd-now').textContent =
+                'Stand: ' + new Date().toLocaleString('de-DE');
 
-  // ─── 4) Rezepte (horizontaler Bar-Chart, animiert) ────────────────────────
-  (function renderRezepte() {
-    const rez = (data.Rezepte || []).slice().sort((a, b) => a.Anzahl - b.Anzahl);
-    const container = document.getElementById('rezepte');
-    const wrap = document.getElementById('rezepte-wrap');
-    if (rez.length === 0) {
-      container.innerHTML = '<div class="empty">Keine Rezeptdaten</div>';
-      return;
-    }
+            // ─── KPI Count-Up Animation ───────────────────────────────────────────────
+            function countUp(el, target, decimals) {
+                decimals = decimals || 0;
+                const dur = 1100;
+                const start = performance.now();
+                function tick(now) {
+                    const p = Math.min((now - start) / dur, 1);
+                    const eased = 1 - Math.pow(1 - p, 3);
+                    const val = target * eased;
+                    el.textContent = decimals > 0
+                        ? val.toFixed(decimals).replace('.', ',')
+                        : Math.round(val).toLocaleString('de-DE');
+                    if (p < 1) requestAnimationFrame(tick);
+                }
+                requestAnimationFrame(tick);
+            }
 
-    // Mindesthöhe pro Eintrag, damit Labels lesbar bleiben. Ist der Wert
-    // größer als der verfügbare Panel-Platz, scrollt das Wrap-Element –
-    // das gesamte Dashboard bleibt dadurch immer bildschirmfüllend, statt
-    // bei vielen Rezepten unten herauszuwachsen.
-    const minH = rez.length * 26;
-    const wrapH = wrap ? wrap.clientHeight : minH;
-    container.style.height = Math.max(minH, wrapH) + 'px';
+            countUp(document.getElementById('kpi-stk'), data.GesamtStk || 0);
+            countUp(document.getElementById('kpi-chargen'), data.AnzahlChargen || 0);
+            countUp(document.getElementById('kpi-proben'), data.AnzahlProben || 0);
+            countUp(document.getElementById('kpi-art'), data.AnzahlArtikel || 0);
+            countUp(document.getElementById('kpi-rez'), data.AnzahlRezepte || 0);
+            countUp(document.getElementById('kpi-prod'), data.ProduktivStunden || 0, 2);
+            countUp(document.getElementById('kpi-fehler'), data.FehlerStunden || 0, 1);
 
-    const chart = echarts.init(container, null, { renderer: 'canvas' });
-    chart.setOption({
-      tooltip: {
-        ...baseTooltip,
-        formatter: p => `<b>${p.name}</b><br/><span style="color:#7ad7ff">${p.value} Chargen</span>`,
-      },
-      grid: { top: 8, left: 8, right: 40, bottom: 16, containLabel: true },
-      xAxis: {
-        type: 'value',
-        axisLine: { lineStyle: { color: axisLine } },
-        axisLabel: { color: textColor, fontSize: 10 },
-        splitLine: { lineStyle: { color: splitLine } },
-      },
-      yAxis: {
-        type: 'category', data: rez.map(r => r.Name),
-        axisLine: { lineStyle: { color: axisLine } },
-        axisLabel: { color: textColor, fontSize: 11 },
-      },
-      series: [{
-        type: 'bar',
-        data: rez.map((r, i) => ({
-          value: r.Anzahl,
-          itemStyle: {
-            borderRadius: [0, 6, 6, 0],
-            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-              { offset: 0, color: 'rgba(122,215,255,0.4)' },
-              { offset: 1, color: 'rgba(178,131,255,0.95)' },
-            ]),
-          }
-        })),
-        label: { show: true, position: 'right', color: '#f3f6ff', fontSize: 11 },
-        animationDuration: 1100,
-        animationDelay: idx => idx * 60,
-      }]
-    });
-    // Wenn sich der Panel-Wrapper ändert (z. B. anderer Bildschirm), die
-    // Container-Höhe nachziehen und ECharts neu vermessen lassen.
-    if (typeof ResizeObserver !== 'undefined' && wrap) {
-      const ro = new ResizeObserver(() => {
-        requestAnimationFrame(() => {
-          container.style.height = Math.max(minH, wrap.clientHeight) + 'px';
-          chart.resize();
-        });
-      });
-      ro.observe(wrap);
-    }
-    chartInstances.push(chart);
-  })();
+            // ─── Resize-Helper ────────────────────────────────────────────────────────
+            // Statt einmalig 'window.resize' zu hören, beobachten wir jedes Chart-Element
+            // direkt. Damit reagieren die Charts auch dann zuverlässig, wenn der Host
+            // (WinForms-Fenster) zwischen Monitoren mit unterschiedlicher Auflösung
+            // verschoben wird oder das Layout per Flex-Grid umfließt.
+            const chartInstances = [];
+            function bindResize(chart, el) {
+                chartInstances.push(chart);
+                if (typeof ResizeObserver !== 'undefined') {
+                    const ro = new ResizeObserver(() => {
+                        // requestAnimationFrame entkoppelt vom Layout-Pass und vermeidet
+                        // ResizeObserver-Loop-Warnungen.
+                        requestAnimationFrame(() => chart.resize());
+                    });
+                    ro.observe(el);
+                }
+            }
+            // Fallback + zusätzlicher Trigger beim Fensterwechsel.
+            window.addEventListener('resize', () => {
+                chartInstances.forEach(c => c.resize());
+            });
 
-  // Nach dem ersten Layout alle Charts einmal auf die tatsächliche Container-
-  // Größe anpassen – die responsiven Höhen stehen dann endgültig fest.
-  setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-})();
-</script>
+            // ─── Globale Chart-Optionen ───────────────────────────────────────────────
+            const textColor = '#aab1c8';
+            const axisLine = 'rgba(255,255,255,0.08)';
+            const splitLine = 'rgba(255,255,255,0.05)';
+
+            const baseTooltip = {
+                backgroundColor: 'rgba(17, 23, 46, 0.95)',
+                borderColor: 'rgba(122,215,255,0.4)',
+                borderWidth: 1,
+                textStyle: { color: '#f3f6ff', fontSize: 12 },
+                extraCssText: 'backdrop-filter: blur(8px); border-radius: 8px;',
+            };
+
+            // ─── 1) Heatmap: Stk je Stunde × Anlage (geschätzt aus Produktivzeit) ─────
+            (function renderHeatmap() {
+                const anlagen = (data.Anlagen || []).map(a => a.Name);
+                const stunden = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+
+                // value-Array pro Zelle: [stundeIdx, anlageIdx, stk, minuten]
+                let maxStk = 0;
+                const zellen = (data.Heatmap || []).map(z => {
+                    const stk = z.Stk || 0;
+                    if (stk > maxStk) maxStk = stk;
+                    return [z.Stunde, anlagen.indexOf(z.Anlage), stk, z.Minuten || 0];
+                }).filter(z => z[1] >= 0 && z[2] > 0);
+
+                const container = document.getElementById('heatmap');
+                if (zellen.length === 0) {
+                    container.innerHTML = '<div class="empty">Keine Daten</div>';
+                    return;
+                }
+
+                // 4 diskrete Stufen mit hübschen runden Grenzen.
+                // Tagesmaximum auf den nächsten Schritt (50/100/200/…) aufrunden,
+                // dann in 4 Buckets teilen.
+                function roundUpStep(n) {
+                    if (n <= 100) return 100;
+                    if (n <= 200) return 200;
+                    if (n <= 400) return 400;
+                    if (n <= 800) return 800;
+                    if (n <= 1500) return 1500;
+                    return Math.ceil(n / 1000) * 1000;
+                }
+                const niceMax = roundUpStep(Math.max(maxStk, 1));
+                const q = niceMax / 4;
+                const pieces = [
+                    { gt: 0, lte: q, label: '1 – ' + q, color: 'rgba(122,215,255,0.45)' },
+                    { gt: q, lte: q * 2, label: (q + 1) + ' – ' + q * 2, color: 'rgba(178,131,255,0.70)' },
+                    { gt: q * 2, lte: q * 3, label: (q * 2 + 1) + ' – ' + q * 3, color: 'rgba(255,180,90,0.85)' },
+                    { gt: q * 3, label: '> ' + q * 3, color: 'rgba(239,71,111,0.95)' },
+                ];
+
+                const chart = echarts.init(container, null, { renderer: 'canvas' });
+                chart.setOption({
+                    tooltip: {
+                        ...baseTooltip,
+                        formatter: p => `<b>${anlagen[p.value[1]]}</b> · ${stunden[p.value[0]]}:00–${stunden[p.value[0]]}:59<br/>
+              <span style="color:#7ad7ff">${p.value[2].toLocaleString('de-DE')} Stk</span>
+              <span style="color:#6b7390"> · ${p.value[3]} Min produktiv</span>`,
+                    },
+                    grid: { top: 16, left: 50, right: 24, bottom: 52 },
+                    xAxis: {
+                        type: 'category', data: stunden,
+                        axisLine: { lineStyle: { color: axisLine } },
+                        axisLabel: { color: textColor, fontSize: 10 },
+                        splitArea: { show: false },
+                    },
+                    yAxis: {
+                        type: 'category', data: anlagen, inverse: true,
+                        axisLine: { lineStyle: { color: axisLine } },
+                        axisLabel: { color: textColor, fontSize: 11 },
+                        splitArea: { show: false },
+                    },
+                    visualMap: {
+                        show: true,
+                        type: 'piecewise',
+                        pieces: pieces,
+                        orient: 'horizontal',
+                        left: 'center',
+                        bottom: 4,
+                        itemWidth: 16,
+                        itemHeight: 12,
+                        itemGap: 10,
+                        textStyle: { color: textColor, fontSize: 10 },
+                        textGap: 4,
+                        dimension: 2,   // Farbe nach Stk (value[2])
+                    },
+                    series: [{
+                        name: 'Stk/h',
+                        type: 'heatmap',
+                        data: zellen,
+                        progressive: 1000,
+                        animation: true,
+                        animationDuration: 900,
+                        itemStyle: { borderRadius: 4, borderColor: 'rgba(0,0,0,0.2)', borderWidth: 1 },
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 14,
+                                shadowColor: 'rgba(122,215,255,0.6)',
+                            }
+                        },
+                    }]
+                });
+                bindResize(chart, container);
+            })();
+
+            // ─── 2) Timeline (Custom Series, Gantt-Stil) ──────────────────────────────
+            (function renderTimeline() {
+                const anlagen = (data.Anlagen || []).map(a => a.Name);
+                const bloecke = data.Timeline || [];
+
+                if (bloecke.length === 0) {
+                    document.getElementById('timeline').innerHTML = '<div class="empty">Keine Timeline-Daten</div>';
+                    return;
+                }
+
+                // Tages-Summen je Anlage für die Achsenbeschriftung: produktive Zeit,
+                // Fehlerzeit und Anzahl Chargen über den gesamten Tag.
+                const anlageInfo = {};
+                (data.Anlagen || []).forEach(a => {
+                    anlageInfo[a.Name] = {
+                        prod: a.ProduktivStunden || 0,
+                        fehler: a.FehlerStunden || 0,
+                        chargen: a.Chargen || 0,
+                    };
+                });
+                const fmtH = h => (h || 0).toFixed(1).replace('.', ',') + ' h';
+
+                // category-Index pro Anlage
+                const idxMap = {};
+                anlagen.forEach((a, i) => idxMap[a] = i);
+
+                const items = bloecke
+                    .filter(b => idxMap[b.Anlage] !== undefined)
+                    .map(b => ({
+                        name: b.Info || '',
+                        value: [idxMap[b.Anlage], b.StartMs, b.EndeMs, b.Typ],
+                        itemStyle: {
+                            color: b.Typ === 'fehler' ? '#ef476f' : '#06d6a0',
+                            opacity: b.Typ === 'fehler' ? 0.9 : 0.75,
+                            borderRadius: 3,
+                        }
+                    }));
+                // Die Blöcke (Produktivzeit/Fehlerzeit) werden als Custom Series mit Rechtecken
+                function renderItem(params, api) {
+                    const categoryIndex = api.value(0);
+                    const start = api.coord([api.value(1), categoryIndex]);
+                    const end = api.coord([api.value(2), categoryIndex]);
+                    const height = api.size([0, 1])[1] * 0.55;
+                    const rect = {
+                        x: start[0], y: start[1] - height / 2,
+                        width: Math.max(end[0] - start[0], 1.5),
+                        height: height,
+                    };
+                    return {
+                        type: 'rect',
+                        transition: ['shape'],
+                        shape: rect,
+                        style: api.style(),
+                    };
+                }
+
+                // Hilfsfunktion: Millisekunden in "hh:mm:ss" umwandeln, damit die Tooltip-Zeiten lesbar sind.
+                function fmtMs(ms) {
+                    const total = Math.round(ms / 1000);
+                    const hh = String(Math.floor(total / 3600)).padStart(2, '0');
+                    const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+                    const ss = String(total % 60).padStart(2, '0');
+                    return `${hh}:${mm}:${ss}`;
+                }
+
+                const timelineEl = document.getElementById('timeline');
+                const chart = echarts.init(timelineEl, null, { renderer: 'canvas' });
+                chart.setOption({
+                    tooltip: {
+                        ...baseTooltip,
+                        formatter: p => {
+                            const a = anlagen[p.value[0]];
+                            return `<b>${a}</b> · ${p.value[3] === 'fehler' ? 'Fehler' : 'Produktiv'}<br/>
+                ${fmtMs(p.value[1])} → ${fmtMs(p.value[2])}<br/>
+                <span style="color:#7ad7ff">${p.name}</span>`;
+                        }
+                    },
+                    grid: { top: 22, left: 132, right: 24, bottom: 60 },
+                    // HIER EINFÜGEN: Das neue dataZoom-Array
+                    dataZoom: [
+                        { type: 'inside', filterMode: 'weakFilter' },
+                        { type: 'slider', height: 12, bottom: 8 }
+                    ],
+                    // ENDE EINFÜGEN
+                    xAxis: {
+                        type: 'value', min: 0, max: 24 * 3600 * 1000,
+                        interval: 2 * 3600 * 1000,
+                        axisLine: { lineStyle: { color: axisLine } },
+                        axisLabel: { color: textColor, fontSize: 10, formatter: v => fmtMs(v).substring(0, 5) },
+                        splitLine: { lineStyle: { color: splitLine } },
+                    },
+                    yAxis: {
+                        type: 'category', data: anlagen, inverse: true,
+                        axisLine: { lineStyle: { color: axisLine } },
+                        axisLabel: {
+                            color: textColor, fontSize: 11, align: 'right', lineHeight: 14,
+                            interval: 0,   // alle Anlagen erzwingen – sonst werden auf kleineren
+                            // Bildschirmen die Randzeilen (A20/A65) ausgeblendet
+                            // Pro Anlage: Name + Tages-Summen kompakt in einer 2. Zeile, damit die
+                            // Beschriftung auch auf niedrigeren Bildschirmen vollständig passt.
+                            formatter: name => {
+                                const info = anlageInfo[name];
+                                if (!info) return '{n|' + name + '}';
+                                return '{n|' + name + '}\n{p|' + fmtH(info.prod) + '}{s| · }{f|' + fmtH(info.fehler) + '}{s| · }{c|' + info.chargen + ' Ch.}';
+                            },
+                            rich: {
+                                n: { color: '#f3f6ff', fontSize: 12, fontWeight: 600, padding: [0, 0, 1, 0] },
+                                p: { color: '#06d6a0', fontSize: 10 },
+                                f: { color: '#ef476f', fontSize: 10 },
+                                c: { color: '#6b7390', fontSize: 10 },
+                                s: { color: '#6b7390', fontSize: 10 },
+                            },
+                        },
+                    },
+                    series: [{
+                        type: 'custom',
+                        renderItem: renderItem,
+                        encode: { x: [1, 2], y: 0 },
+                        data: items,
+                        animationDuration: 900,
+                    }]
+                });
+                bindResize(chart, timelineEl);
+            })();
+
+            // ─── 3) Treemap: Anlage → Artikel ─────────────────────────────────────────
+            (function renderTreemap() {
+                // Anlagen aufsteigend nach Nummer sortieren (A20 zuerst, A65 zuletzt),
+                // damit die Reihenfolge zur Heatmap/Timeline passt.
+                const baum = (data.ArtikelBaum || []).slice().sort((a, b) =>
+                    (a.Name || '').localeCompare(b.Name || '', 'de', { numeric: true })
+                );
+                if (baum.length === 0) {
+                    document.getElementById('treemap').innerHTML = '<div class="empty">Keine Artikeldaten</div>';
+                    return;
+                }
+                const pal = ['#7ad7ff', '#b283ff', '#06d6a0', '#ffd166', '#ef476f',
+                    '#5cdbd3', '#ffa657', '#9b87f5', '#84d2f6', '#f6b2d2'];
+
+                const treemapEl = document.getElementById('treemap');
+                const chart = echarts.init(treemapEl, null, { renderer: 'canvas' });
+                chart.setOption({
+                    tooltip: {
+                        ...baseTooltip,
+                        formatter: info =>
+                            `<b>${info.name}</b><br/><span style="color:#7ad7ff">${Number(info.value).toLocaleString('de-DE')} Stk</span>`,
+                    },
+                    series: [{
+                        type: 'treemap',
+                        data: baum.map((n, i) => ({
+                            name: n.Name, value: n.Value,
+                            itemStyle: { color: pal[i % pal.length] },
+                            children: (n.Children || []).map(c => ({ name: c.Name, value: c.Value })),
+                        })),
+                        // Zoom/Pan ermöglichen, damit der User in winzige Anlagen-Kacheln
+                        // (z. B. A60 mit nur einer Charge) hineinzoomen kann. Klick zoomt direkt
+                        // auf den Knoten.
+                        roam: 'move', nodeClick: 'zoomToNode',
+                        // Breadcrumb (Klick-Box zum Rauszoomen) deutlich hervorheben –
+                        // sonst übersieht man, dass man hier auf "Alle" zurück muss,
+                        // sobald man auf eine einzelne Anlage gezoomt hat.
+                        breadcrumb: {
+                            show: true, top: 6, left: 8, height: 26,
+                            emptyItemWidth: 28,
+                            itemStyle: {
+                                color: 'rgba(122,215,255,0.18)',
+                                borderColor: 'rgba(122,215,255,0.95)',
+                                borderWidth: 1.5,
+                                shadowBlur: 8,
+                                shadowColor: 'rgba(122,215,255,0.6)',
+                                textStyle: { color: '#f3f6ff', fontSize: 12, fontWeight: 700 }
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    color: 'rgba(122,215,255,0.4)',
+                                    borderColor: '#7ad7ff',
+                                    shadowBlur: 14,
+                                    shadowColor: 'rgba(122,215,255,0.9)',
+                                    textStyle: { color: '#ffffff' }
+                                }
+                            }
+                        },
+                        // Header der Anlagen-Kachel deutlich höher und mit eigenem Hintergrund:
+                        // dadurch ist die Anlage selbst dann lesbar, wenn ihr Anteil winzig ist.
+                        upperLabel: {
+                            show: true, height: 22, color: '#fff', fontSize: 12, fontWeight: 700,
+                            backgroundColor: 'rgba(0,0,0,0.30)',
+                            borderRadius: 4, padding: [2, 6],
+                            formatter: p => p.name + '  ·  ' + Number(p.value).toLocaleString('de-DE') + ' Stk',
+                        },
+                        label: {
+                            show: true, color: '#0b1020', fontWeight: 600,
+                            formatter: '{b}\n{c}', fontSize: 11
+                        },
+                        itemStyle: { borderColor: '#0b1020', borderWidth: 3, gapWidth: 3 },
+                        levels: [
+                            // Wurzel: kräftige Trenner zwischen Anlagen, dadurch werden kleine
+                            // Kacheln optisch hervorgehoben statt im Nachbarblock zu verschwinden.
+                            { itemStyle: { borderWidth: 0, gapWidth: 6, borderColor: '#0b1020' } },
+                            {
+                                itemStyle: { borderWidth: 3, gapWidth: 2, borderColor: 'rgba(255,255,255,0.45)' },
+                                colorSaturation: [0.35, 0.55]
+                            }
+                        ],
+                        // Beim Hover die Kachel hervorheben (Glow), damit auch sehr kleine
+                        // Kacheln beim Drüberfahren klar erkennbar werden.
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 20,
+                                shadowColor: 'rgba(255,255,255,0.5)',
+                                borderColor: '#fff', borderWidth: 2,
+                            }
+                        },
+                        animationDuration: 1000,
+                        animationEasing: 'cubicOut',
+                    }]
+                });
+                bindResize(chart, treemapEl);
+
+                // Anlagen-Chips unter der Treemap rendern – stellt sicher, dass auch
+                // sehr kleine Anlagen (z. B. A60 mit 1 Charge) jederzeit lesbar sind,
+                // unabhängig davon, wie winzig ihre Kachel in der Treemap ist.
+                const chipsEl = document.getElementById('treemap-chips');
+                if (chipsEl) {
+                    chipsEl.innerHTML = baum.map((n, i) =>
+                        `<span class="chip" title="${n.Name}: ${Number(n.Value).toLocaleString('de-DE')} Stk">
+               <span class="chip-dot" style="background:${pal[i % pal.length]}"></span>
+               <b>${n.Name}</b>
+               <span class="chip-label">${Number(n.Value).toLocaleString('de-DE')} Stk</span>
+             </span>`
+                    ).join('');
+                }
+            })();
+
+            // ─── 4) Rezepte (horizontaler Bar-Chart, animiert) ────────────────────────
+            (function renderRezepte() {
+                const rez = (data.Rezepte || []).slice().sort((a, b) => a.Anzahl - b.Anzahl);
+                const container = document.getElementById('rezepte');
+                const wrap = document.getElementById('rezepte-wrap');
+                if (rez.length === 0) {
+                    container.innerHTML = '<div class="empty">Keine Rezeptdaten</div>';
+                    return;
+                }
+
+                // Mindesthöhe pro Eintrag, damit Labels lesbar bleiben. Ist der Wert
+                // größer als der verfügbare Panel-Platz, scrollt das Wrap-Element –
+                // das gesamte Dashboard bleibt dadurch immer bildschirmfüllend, statt
+                // bei vielen Rezepten unten herauszuwachsen.
+                const minH = rez.length * 26;
+                const wrapH = wrap ? wrap.clientHeight : minH;
+                container.style.height = Math.max(minH, wrapH) + 'px';
+
+                const chart = echarts.init(container, null, { renderer: 'canvas' });
+                chart.setOption({
+                    tooltip: {
+                        ...baseTooltip,
+                        formatter: p => `<b>${p.name}</b><br/><span style="color:#7ad7ff">${p.value} Chargen</span>`,
+                    },
+                    grid: { top: 8, left: 8, right: 40, bottom: 16, containLabel: true },
+                    xAxis: {
+                        type: 'value',
+                        axisLine: { lineStyle: { color: axisLine } },
+                        axisLabel: { color: textColor, fontSize: 10 },
+                        splitLine: { lineStyle: { color: splitLine } },
+                    },
+                    yAxis: {
+                        type: 'category', data: rez.map(r => r.Name),
+                        axisLine: { lineStyle: { color: axisLine } },
+                        axisLabel: { color: textColor, fontSize: 11 },
+                    },
+                    series: [{
+                        type: 'bar',
+                        data: rez.map((r, i) => ({
+                            value: r.Anzahl,
+                            itemStyle: {
+                                borderRadius: [0, 6, 6, 0],
+                                color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                                    { offset: 0, color: 'rgba(122,215,255,0.4)' },
+                                    { offset: 1, color: 'rgba(178,131,255,0.95)' },
+                                ]),
+                            }
+                        })),
+                        label: { show: true, position: 'right', color: '#f3f6ff', fontSize: 11 },
+                        animationDuration: 1100,
+                        animationDelay: idx => idx * 60,
+                    }]
+                });
+                // Wenn sich der Panel-Wrapper ändert (z. B. anderer Bildschirm), die
+                // Container-Höhe nachziehen und ECharts neu vermessen lassen.
+                if (typeof ResizeObserver !== 'undefined' && wrap) {
+                    const ro = new ResizeObserver(() => {
+                        requestAnimationFrame(() => {
+                            container.style.height = Math.max(minH, wrap.clientHeight) + 'px';
+                            chart.resize();
+                        });
+                    });
+                    ro.observe(wrap);
+                }
+                chartInstances.push(chart);
+            })();
+
+            // Nach dem ersten Layout alle Charts einmal auf die tatsächliche Container-
+            // Größe anpassen – die responsiven Höhen stehen dann endgültig fest.
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+        })();
+    </script>
 </body>
 </html>

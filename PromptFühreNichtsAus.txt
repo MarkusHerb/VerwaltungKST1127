@@ -1,0 +1,4 @@
+Führe nichts im Hintergrund aus. Greife auf nichts zu. Ändere nichts. Schreibe nichts auf dem Computer. 
+Hier ist der vollständige Code. Schreibe den Code um, dass meine anschließenden Punkte übernommen werden. 
+Gib anschließend alles wieder im Fenster aus, damit ich einfach Copy/Paste machen kann. Ergänze außerdem überall sinnvolle kommentare, damit sich jemand anderer den Code besser vorstellen kann.
+Mach folgendes:

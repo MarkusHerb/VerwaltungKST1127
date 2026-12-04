@@ -389,6 +389,12 @@
     <Compile Include="Produktionsauswertung\Form_InfoProduktionsauswertung.Designer.cs">
       <DependentUpon>Form_InfoProduktionsauswertung.cs</DependentUpon>
     </Compile>
+    <Compile Include="Produktionsauswertung\Form_ProductionCockpit.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Produktionsauswertung\Form_ProductionCockpit.Designer.cs">
+      <DependentUpon>Form_ProductionCockpit.cs</DependentUpon>
+    </Compile>
     <Compile Include="Produktionsauswertung\Form_RFIDAnsichtWaschanlagen.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -407,6 +413,7 @@
     <Compile Include="Produktionsauswertung\Form_ProduktionsTrend.Designer.cs">
       <DependentUpon>Form_ProduktionsTrend.cs</DependentUpon>
     </Compile>
+    <Compile Include="Produktionsauswertung\ProductionCockpitDataService.cs" />
     <Compile Include="Produktionsauswertung\ProduktionsTrendDataService.cs" />
     <Compile Include="Produktionsauswertung\Form_StkVorAvo.cs">
       <SubType>Form</SubType>
@@ -593,6 +600,7 @@
     <Content Include="Bilder\SwarovskiOptikLogo.png" />
     <Content Include="Bilder\Wavelength.png" />
     <Content Include="Bilder\Wavelength2.png" />
+    <EmbeddedResource Include="Produktionsauswertung\Resources\ProductionCockpit.html" />
     <None Include="Resources\StartHintergrund2.png" />
     <None Include="Resources\StartseiteHintergrund.png" />
   </ItemGroup>

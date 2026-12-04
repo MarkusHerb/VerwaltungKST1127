@@ -1,0 +1,3035 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Production Cockpit V8</title>
+
+    <style>
+
+        /* =====================================================
+           01 - GRUNDEINSTELLUNGEN UND FARBEN
+           ===================================================== */
+
+        :root {
+            --background: #151724;
+            --panel: #1c2032;
+            --border: #34394f;
+            --text: #e5e9f5;
+            --muted: #9da9c5;
+            --green: #65cfaa;
+            --red: #df627a;
+            --blue: #8bd5f7;
+            --purple: #a48af5;
+            --yellow: #e9c66e;
+            --orange: #f0a35e;
+            --grey: #8791aa;
+            --gap: clamp(5px, 0.9vh, 12px);
+            --padding: clamp(6px, 1vh, 14px);
+            --font-small: clamp(10px, 1.25vh, 13px);
+            --font-normal: clamp(11px, 1.45vh, 15px);
+            --last-article-lines: 1;
+            --daily-article-lines: 1;
+            --article-height: 19px;
+            --chip-height: 17px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: var(--text);
+            background: linear-gradient( 135deg, #242744, #131521 75% );
+        }
+
+        button {
+            font-family: inherit;
+        }
+
+        .truncate {
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .small {
+            font-size: var(--font-small);
+            color: var(--muted);
+            line-height: 1.2;
+        }
+
+
+        /* =====================================================
+           02 - HAUPTLAYOUT OHNE SCROLLLEISTEN
+           ===================================================== */
+
+        #dashboard {
+            position: absolute;
+            inset: 0;
+            padding: var(--padding);
+            display: grid;
+            grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+            gap: var(--gap);
+            overflow: hidden;
+        }
+
+            #dashboard > * {
+                min-width: 0;
+                min-height: 0;
+            }
+
+
+        /* =====================================================
+           03 - KOPFBEREICH
+           ===================================================== */
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-width: 0;
+        }
+
+        h1 {
+            font-size: clamp(19px, 2.8vh, 30px);
+            font-weight: 600;
+            line-height: 1.15;
+            margin: 0 0 4px 0;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: var(--font-small);
+            white-space: nowrap;
+        }
+
+        .section-title {
+            font-size: var(--font-small);
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            color: #b7c1d9;
+        }
+
+
+        /* =====================================================
+           04 - KPI-KARTEN
+           ===================================================== */
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: var(--gap);
+        }
+
+        .kpi {
+            min-width: 0;
+            padding: clamp(6px, 1vh, 12px) 12px;
+            background: linear-gradient( 135deg, #292d47, #1c2031 );
+            border: 1px solid var(--border);
+            border-top: 2px solid var(--accent);
+            border-radius: 8px;
+        }
+
+        .kpi-label {
+            color: var(--muted);
+            font-size: var(--font-small);
+            text-transform: uppercase;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .kpi-value {
+            margin-top: 4px;
+            color: var(--accent);
+            font-size: clamp(22px, 3.4vh, 36px);
+            font-weight: 600;
+            line-height: 1.15;
+        }
+
+
+        /* =====================================================
+           05 - BESCHICHTUNGSANLAGEN
+           ===================================================== */
+
+        .machine-section {
+            display: grid;
+            grid-template-rows: auto auto;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .machine-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .machine-legend {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: var(--font-small);
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .machine-grid {
+            display: grid;
+            grid-template-columns: repeat(9, minmax(0, 1fr));
+            align-items: stretch;
+            gap: var(--gap);
+            min-width: 0;
+        }
+
+        .machine {
+            display: grid;
+            align-content: start;
+            gap: clamp(3px, 0.45vh, 6px);
+            min-width: 0;
+            padding: clamp(6px, 0.9vh, 11px);
+            background: linear-gradient( 145deg, #292d46, #1b1e2d );
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--status);
+            border-radius: 8px;
+        }
+
+
+            /* Statusfarben der Anlagen */
+
+            .machine.is-production {
+                background: linear-gradient( 145deg, #253c3c, #1b242e 75% );
+                border-left-color: #3d655c;
+                border-right-color: #3d655c;
+                border-bottom-color: #3d655c;
+            }
+
+            .machine.is-ready {
+                background: linear-gradient( 145deg, #39372f, #242630 75% );
+            }
+
+            .machine.is-starting {
+                background: linear-gradient( 145deg, #293e53, #202838 75% );
+            }
+
+            .machine.is-regeneration {
+                background: linear-gradient( 145deg, #37304f, #222133 75% );
+            }
+
+            .machine.is-error {
+                background: linear-gradient( 145deg, #472c3c, #29212e 75% );
+                border-left-color: #784353;
+                border-right-color: #784353;
+                border-bottom-color: #784353;
+            }
+
+            .machine.is-acknowledged {
+                background: linear-gradient( 145deg, #42352e, #29252d 75% );
+            }
+
+
+        /* Anlagenname */
+
+        .machine-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .machine-name {
+            font-size: clamp(20px, 2.8vh, 30px);
+            font-weight: 700;
+            line-height: 1.15;
+        }
+
+        .status-dot {
+            flex-shrink: 0;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--status);
+        }
+
+
+        /* Maschinenstatus */
+
+        .machine-status {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 4px;
+            font-size: var(--font-small);
+            font-weight: 600;
+            color: var(--status);
+            line-height: 1.2;
+        }
+
+        .status-time {
+            color: var(--muted);
+            font-size: clamp(9px, 1.1vh, 12px);
+            font-weight: 400;
+            white-space: nowrap;
+        }
+
+        .time-warning {
+            color: var(--yellow);
+        }
+
+        .machine-separator {
+            height: 1px;
+            background: #373c50;
+        }
+
+
+        /* =====================================================
+           06 - ARTIKEL DER LETZTEN CHARGE
+           ===================================================== */
+
+        .machine-current {
+            display: grid;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .article-heading {
+            color: var(--muted);
+            font-size: var(--font-small);
+            line-height: 1.2;
+            min-height: 2.4em;
+        }
+
+        .article-list {
+            display: grid;
+            grid-template-rows: repeat( var(--last-article-lines), var(--article-height) );
+            align-content: start;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .article-item {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            font-size: clamp(13px, 1.9vh, 20px);
+            font-weight: 600;
+            line-height: 1.1;
+            color: #e7edf9;
+        }
+
+            .article-item.multi {
+                padding: 1px 5px;
+                background: rgba(139, 213, 247, 0.07);
+                border-left: 2px solid #6da9c5;
+                border-radius: 3px;
+            }
+
+            .article-item.empty {
+                color: var(--muted);
+            }
+
+
+        /* =====================================================
+           07 - ALLE ARTIKEL DES HEUTIGEN TAGES
+           ===================================================== */
+
+        .daily-articles {
+            display: grid;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .daily-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 3px;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            color: var(--blue);
+            background: transparent;
+            font-size: var(--font-small);
+            text-align: left;
+            cursor: pointer;
+        }
+
+            .daily-header:hover {
+                color: #c9efff;
+            }
+
+        .daily-header-count {
+            flex-shrink: 0;
+            font-size: 10px;
+        }
+
+        .daily-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: repeat( var(--daily-article-lines), var(--chip-height) );
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .article-chip {
+            display: block;
+            padding: 1px 3px;
+            min-width: 0;
+            background: rgba(139, 160, 205, 0.09);
+            border: 1px solid rgba(139, 160, 205, 0.08);
+            border-radius: 3px;
+            color: #e1e8f7;
+            font-size: clamp(9px, 1.15vh, 12px);
+            line-height: 1.15;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+            .article-chip:hover {
+                background: #394960;
+            }
+
+            .article-chip.more {
+                color: var(--blue);
+            }
+
+            .article-chip.empty {
+                color: var(--muted);
+                cursor: default;
+            }
+
+
+        /* =====================================================
+           08 - REZEPT UND KENNZAHLEN
+           ===================================================== */
+
+        .detail-group {
+            display: grid;
+            gap: 1px;
+            min-width: 0;
+        }
+
+        .detail-value {
+            color: #d3daed;
+            font-size: var(--font-small);
+            line-height: 1.2;
+        }
+
+        .utilization-block {
+            display: grid;
+            grid-template-rows: auto 5px;
+            gap: 4px;
+        }
+
+        .metric-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 5px;
+            font-size: var(--font-small);
+            line-height: 1.2;
+        }
+
+            .metric-row span {
+                color: var(--muted);
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+
+            .metric-row b {
+                color: var(--text);
+                font-weight: 600;
+                white-space: nowrap;
+            }
+
+        .utilization-block b {
+            color: var(--blue);
+        }
+
+        .progress {
+            height: 5px;
+            background: #373c52;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient( 90deg, #49788c, #8bd5f7 );
+        }
+
+        .machine-metrics {
+            display: grid;
+            gap: 3px;
+            padding-top: 4px;
+            border-top: 1px solid #373c50;
+        }
+
+            .machine-metrics .metric-row:first-child b {
+                font-size: var(--font-normal);
+                color: #e7edf9;
+            }
+
+
+        /* =====================================================
+           09 - UNTERER DASHBOARD-BEREICH
+           ===================================================== */
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+            gap: var(--gap);
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .left-column {
+            display: grid;
+            grid-template-rows: minmax(0, 1fr) auto;
+            gap: var(--gap);
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .panel {
+            min-width: 0;
+            min-height: 0;
+            padding: clamp(6px, 1vh, 12px);
+            background: rgba(25, 28, 43, 0.96);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .panel-title {
+            font-size: var(--font-small);
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            color: #c5cde0;
+            line-height: 1.2;
+        }
+
+
+        /* =====================================================
+           10 - PRODUKTIONSVERLAUF
+           ===================================================== */
+
+        .timeline-panel {
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            gap: 7px;
+            min-height: 0;
+        }
+
+        #timeline {
+            display: grid;
+            grid-template-rows: auto repeat(9, minmax(0, 1fr));
+            gap: clamp(2px, 0.45vh, 5px);
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .timeline-axis,
+        .timeline-row {
+            display: grid;
+            grid-template-columns: 38px minmax(0, 1fr);
+            align-items: center;
+            min-width: 0;
+            min-height: 0;
+            gap: 7px;
+        }
+
+        .axis-labels {
+            position: relative;
+            height: 15px;
+            color: var(--muted);
+            font-size: var(--font-small);
+        }
+
+        .axis-label {
+            position: absolute;
+            white-space: nowrap;
+        }
+
+        .timeline-name {
+            color: #bbc5dc;
+            font-size: var(--font-small);
+            line-height: 1;
+        }
+
+        .timeline-track {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            background: #24283a;
+            border-radius: 3px;
+            border-right: 1px solid var(--blue);
+            overflow: hidden;
+        }
+
+        .timeline-gridline {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: rgba(160, 175, 205, 0.12);
+            z-index: 1;
+        }
+
+        .timeline-block {
+            position: absolute;
+            top: 15%;
+            bottom: 15%;
+            min-width: 1px;
+            border-radius: 2px;
+            z-index: 2;
+        }
+
+        .productive {
+            background: linear-gradient( 90deg, #427b70, #65b99e );
+        }
+
+        .error {
+            background: #c65470;
+            z-index: 3;
+        }
+
+        .legend {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: var(--font-small);
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-right: 4px;
+            border-radius: 50%;
+        }
+
+
+        /* =====================================================
+           11 - MASCHINENMELDUNGEN
+           ===================================================== */
+
+        .alert-panel {
+            display: grid;
+            gap: 5px;
+        }
+
+        #alerts {
+            display: grid;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .alert {
+            font-size: var(--font-small);
+            line-height: 1.3;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .alert-error {
+            color: var(--red);
+        }
+
+        .alert-acknowledged {
+            color: var(--orange);
+        }
+
+        .alert-warning {
+            color: var(--yellow);
+        }
+
+        .alert-success {
+            color: var(--green);
+        }
+
+        .info {
+            font-size: var(--font-small);
+            color: var(--muted);
+        }
+
+
+        /* =====================================================
+           12 - REINIGUNG UND RFID
+           ===================================================== */
+
+        .rfid-panel {
+            display: grid;
+            grid-template-rows: auto auto auto minmax(0, 1fr);
+            gap: 6px;
+            min-height: 0;
+        }
+
+        .wash-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .wash-card {
+            display: grid;
+            gap: 3px;
+            min-width: 0;
+            padding: clamp(6px, 0.9vh, 10px);
+            background: linear-gradient( 135deg, #2a2e47, #202437 );
+            border: 1px solid var(--border);
+            border-top: 2px solid var(--accent);
+            border-radius: 7px;
+        }
+
+        .wash-name {
+            color: var(--accent);
+            font-size: clamp(15px, 2vh, 21px);
+            font-weight: 600;
+            line-height: 1.15;
+        }
+
+        .wash-article {
+            font-size: clamp(18px, 2.6vh, 27px);
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .wash-details {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 3px 8px;
+            font-size: var(--font-small);
+            color: var(--muted);
+            line-height: 1.2;
+        }
+
+            .wash-details b {
+                color: var(--text);
+                font-weight: 600;
+            }
+
+
+        /* =====================================================
+           13 - RFID-TABELLE
+           ===================================================== */
+
+        .rfid-table-wrap {
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: var(--font-small);
+        }
+
+        thead {
+            background: #2a2e44;
+        }
+
+        th,
+        td {
+            height: clamp(19px, 2.7vh, 30px);
+            padding: 2px 6px;
+            font-size: var(--font-small);
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border-bottom: 1px solid #2a2e40;
+        }
+
+        th {
+            text-align: left;
+            font-weight: 500;
+            color: #aeb9d1;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #222638;
+        }
+
+        tbody tr:hover {
+            background: #30354b;
+        }
+
+        .rfid-table-wrap th:nth-child(1),
+        .rfid-table-wrap td:nth-child(1) {
+            width: 13%;
+        }
+
+        .rfid-table-wrap th:nth-child(2),
+        .rfid-table-wrap td:nth-child(2) {
+            width: 23%;
+        }
+
+        .rfid-table-wrap th:nth-child(3),
+        .rfid-table-wrap td:nth-child(3) {
+            width: 20%;
+        }
+
+        .rfid-table-wrap th:nth-child(4),
+        .rfid-table-wrap td:nth-child(4) {
+            width: 19%;
+        }
+
+        .rfid-table-wrap th:nth-child(5),
+        .rfid-table-wrap td:nth-child(5) {
+            width: 13%;
+        }
+
+        .rfid-table-wrap th:nth-child(6),
+        .rfid-table-wrap td:nth-child(6) {
+            width: 12%;
+            text-align: right;
+        }
+
+
+        /* =====================================================
+           14 - CHARGENDETAILS
+           ===================================================== */
+
+        dialog {
+            width: min(1050px, 90vw);
+            max-height: 85vh;
+            padding: 0;
+            color: var(--text);
+            background: #1e2235;
+            border: 1px solid #495169;
+            border-top: 3px solid var(--blue);
+            border-radius: 12px;
+            box-shadow: 0 20px 70px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+            dialog::backdrop {
+                background: rgba(8, 10, 20, 0.78);
+            }
+
+        .dialog-layout {
+            display: flex;
+            flex-direction: column;
+            max-height: 84vh;
+        }
+
+        .dialog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 17px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .dialog-title {
+            font-size: 23px;
+            font-weight: 600;
+        }
+
+        .dialog-close {
+            padding: 7px 16px;
+            border: 1px solid #53627d;
+            border-radius: 5px;
+            background: #303950;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+            .dialog-close:hover {
+                background: #43516c;
+            }
+
+        .dialog-body {
+            padding: 18px 20px;
+            min-height: 0;
+            /* Nur die separat geoeffnete Detailansicht
+               darf bei vielen Chargen scrollen. */
+
+            overflow-y: auto;
+        }
+
+        .dialog-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .dialog-stat {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: #292e44;
+        }
+
+        .dialog-stat-value {
+            color: var(--blue);
+            font-size: 25px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .dialog-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+            gap: 14px;
+        }
+
+        .dialog-section-title {
+            color: #bac6df;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 0 0 10px 0;
+        }
+
+        .charge-card {
+            margin-bottom: 8px;
+            padding: 10px;
+            background: #252a3e;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+        }
+
+        .charge-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            color: var(--blue);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .charge-position {
+            display: grid;
+            grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 65px;
+            gap: 7px;
+            padding: 5px 0;
+            font-size: 12px;
+            border-top: 1px solid #34394f;
+        }
+
+            .charge-position span {
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+
+            .charge-position .position-number {
+                color: var(--muted);
+            }
+
+            .charge-position .position-stk {
+                text-align: right;
+            }
+
+        .dialog-table th,
+        .dialog-table td {
+            height: 30px;
+            font-size: 12px;
+        }
+
+            .dialog-table td:last-child,
+            .dialog-table th:last-child {
+                text-align: right;
+            }
+
+
+        /* =====================================================
+           15 - FUSSZEILE
+           ===================================================== */
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            color: var(--muted);
+            font-size: clamp(9px, 1.1vh, 11px);
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+
+        /* =====================================================
+           16 - RESPONSIVE DARSTELLUNG
+           ===================================================== */
+
+        @media (max-width: 1450px) {
+
+            .machine {
+                padding-left: 6px;
+                padding-right: 6px;
+            }
+
+            .machine-status {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 2px;
+            }
+
+            .machine-legend {
+                gap: 7px;
+                font-size: 9px;
+            }
+
+            .machine-name {
+                font-size: 21px;
+            }
+
+            .article-item {
+                font-size: 14px;
+            }
+
+            .article-chip {
+                font-size: 9px;
+            }
+
+            .kpi {
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+        }
+
+        @media (max-height: 850px) {
+
+            :root {
+                --gap: 7px;
+                --padding: 8px;
+                --font-small: 10px;
+                --font-normal: 12px;
+                --article-height: 16px;
+                --chip-height: 15px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+            .kpi {
+                padding: 6px 9px;
+            }
+
+            .kpi-value {
+                font-size: 25px;
+            }
+
+            .machine {
+                gap: 3px;
+                padding: 5px 7px;
+            }
+
+            .machine-name {
+                font-size: 22px;
+            }
+
+            .article-item {
+                font-size: 14px;
+            }
+
+            .machine-metrics {
+                gap: 2px;
+            }
+
+            .panel {
+                padding: 7px;
+            }
+
+            .wash-card {
+                padding: 5px 7px;
+            }
+
+            .wash-article {
+                font-size: 19px;
+            }
+
+            .timeline-panel,
+            .rfid-panel {
+                gap: 5px;
+            }
+
+            th,
+            td {
+                height: 22px;
+            }
+        }
+
+        @media (max-height: 680px) {
+
+            :root {
+                --gap: 4px;
+                --padding: 5px;
+                --font-small: 9px;
+                --font-normal: 11px;
+                --article-height: 14px;
+                --chip-height: 13px;
+            }
+
+            h1 {
+                font-size: 19px;
+            }
+
+            .kpi {
+                padding: 4px 7px;
+            }
+
+            .kpi-value {
+                font-size: 21px;
+            }
+
+            .machine {
+                padding: 4px 5px;
+                gap: 2px;
+            }
+
+            .machine-name {
+                font-size: 18px;
+            }
+
+            .article-item {
+                font-size: 12px;
+            }
+
+            .article-heading {
+                min-height: 2.4em;
+            }
+
+            .status-time,
+            .machine-extra,
+            .wash-description {
+                display: none;
+            }
+
+            .panel {
+                padding: 5px;
+            }
+
+            .wash-name {
+                font-size: 14px;
+            }
+
+            .wash-article {
+                font-size: 17px;
+            }
+
+            .legend {
+                gap: 7px;
+            }
+
+            .timeline-panel,
+            .rfid-panel {
+                gap: 3px;
+            }
+
+            th,
+            td {
+                height: 19px;
+            }
+        }
+
+        @media (max-width: 1200px) {
+
+            .machine-legend {
+                display: none;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div id="dashboard">
+
+        <!-- KOPFBEREICH -->
+
+        <header>
+
+            <div class="truncate">
+
+                <h1>Smart Production Cockpit</h1>
+
+                <div class="subtitle" id="datum">
+                    Optische Beschichtung &amp; Reinigung
+                </div>
+
+            </div>
+
+            <div class="subtitle" id="stand"></div>
+
+        </header>
+
+
+        <!-- KPI-KARTEN -->
+
+        <div class="kpi-grid" id="kpis"></div>
+
+
+        <!-- BESCHICHTUNGSANLAGEN -->
+
+        <section class="machine-section">
+
+            <div class="machine-section-header">
+
+                <div class="section-title">
+                    BESCHICHTUNGSANLAGEN
+                </div>
+
+                <div class="machine-legend" id="machineLegend">
+                </div>
+
+            </div>
+
+            <div class="machine-grid" id="machines"></div>
+
+        </section>
+
+
+        <!-- UNTERER DASHBOARD-BEREICH -->
+
+        <div class="main-grid">
+
+            <div class="left-column">
+
+                <div class="panel timeline-panel">
+
+                    <div class="panel-title">
+                        PRODUKTIONSVERLAUF HEUTE - AB 04:00 UHR
+                    </div>
+
+                    <div id="timeline"></div>
+
+                    <div class="legend">
+
+                        <span>
+                            <i class="legend-dot"
+                               style="background:#65cfaa"></i>
+                            Produktiv
+                        </span>
+
+                        <span>
+                            <i class="legend-dot"
+                               style="background:#df627a"></i>
+                            Fehler
+                        </span>
+
+                        <span>
+                            Abgeschlossene Logabschnitte
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- MASCHINENMELDUNGEN -->
+
+                <div class="panel alert-panel">
+
+                    <div class="panel-title">
+                        MASCHINENMELDUNGEN
+                    </div>
+
+                    <div id="alerts"></div>
+
+                </div>
+
+            </div>
+
+
+            <!-- REINIGUNG UND RFID -->
+
+            <div class="panel rfid-panel">
+
+                <div class="panel-title">
+                    REINIGUNG &amp; RFID
+                </div>
+
+                <div class="wash-grid" id="washCards"></div>
+
+                <div class="panel-title">
+                    LETZTE AUSFAHRTEN
+                </div>
+
+                <div class="rfid-table-wrap"
+                     id="rfidTableWrap">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Zeit</th>
+                                <th>Artikel</th>
+                                <th>Anlage</th>
+                                <th>Programm</th>
+                                <th>KST</th>
+                                <th>Stk.</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="rfidTable"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- FUSSZEILE -->
+
+        <footer>
+
+            <span class="truncate">
+
+                Layout V8
+                &nbsp;|&nbsp;
+                Tages-Soll: 16 h je Anlage
+                &nbsp;|&nbsp;
+                * Letzte Artikelbuchung
+                &nbsp;|&nbsp;
+                Artikel heute anklicken für Chargendetails
+                &nbsp;|&nbsp;
+                RFID-Erfassung bei Ausfahrt
+
+            </span>
+
+            <span id="rfidVisibleCount"></span>
+
+        </footer>
+
+    </div>
+
+
+    <!-- =====================================================
+         SEPARATES DETAILFENSTER
+         ===================================================== -->
+
+    <dialog id="chargeDialog">
+
+        <div class="dialog-layout">
+
+            <div class="dialog-header">
+
+                <div class="dialog-title" id="dialogTitle">
+                    Chargendetails
+                </div>
+
+                <button type="button"
+                        class="dialog-close"
+                        id="closeDialog">
+
+                    Schließen
+
+                </button>
+
+            </div>
+
+            <div class="dialog-body" id="dialogBody"></div>
+
+        </div>
+
+    </dialog>
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+         ===================================================== -->
+
+    <script>
+
+        const d = window.__COCKPIT_DATA__;
+
+        const el = id => document.getElementById(id);
+
+        const SOLL_STUNDEN = 16;
+
+        // Maximal sechs Artikelchips pro Anlagenkarte.
+        // Alle weiteren Artikel bleiben in der Detailansicht
+        // uneingeschraenkt verfuegbar.
+
+        const MAX_VISIBLE_ARTICLES = 6;
+
+
+        // =====================================================
+        // 01 - MASCHINENSTATUS
+        // =====================================================
+
+        const MACHINE_STATES = {
+
+            1: {
+                text: "Produktion",
+                color: "#65cfaa",
+                css: "is-production"
+            },
+
+            3: {
+                text: "Betriebsbereit",
+                color: "#e9c66e",
+                css: "is-ready"
+            },
+
+            4: {
+                text: "Hochfahren",
+                color: "#8bd5f7",
+                css: "is-starting"
+            },
+
+            5: {
+                text: "Regeneration",
+                color: "#a48af5",
+                css: "is-regeneration"
+            },
+
+            7: {
+                text: "Fehler bestätigt",
+                color: "#f0a35e",
+                css: "is-acknowledged"
+            },
+
+            8: {
+                text: "Fehler",
+                color: "#df627a",
+                css: "is-error"
+            }
+        };
+
+
+        function getStatus(m) {
+
+            if (m.LogFehler || m.StatusCode == null) {
+
+                return {
+                    text: m.LogFehler
+                        ? "Log nicht verfügbar"
+                        : "Status unbekannt",
+
+                    color: "#8791aa",
+                    css: "",
+                    known: false,
+                    code: null
+                };
+            }
+
+            const code = Number(m.StatusCode);
+
+            const state = MACHINE_STATES[code];
+
+            if (state) {
+
+                return {
+                    ...state,
+                    known: true,
+                    code: code
+                };
+            }
+
+            return {
+                text: "Status " + m.StatusCode + " unbekannt",
+                color: "#8791aa",
+                css: "",
+                known: false,
+                code: code
+            };
+        }
+
+
+        function renderMachineLegend() {
+
+            const states = [1, 3, 4, 5, 8, 7]
+                .map(code => MACHINE_STATES[code]);
+
+            states.push({
+                text: "Unbekannt",
+                color: "#8791aa"
+            });
+
+            el("machineLegend").innerHTML =
+                states.map(s => `
+
+                        <span>
+                            <i class="legend-dot"
+                               style="background:${s.color}">
+                            </i>
+                            ${esc(s.text)}
+                        </span>
+
+                    `).join("");
+        }
+
+
+        // =====================================================
+        // 02 - HILFSFUNKTIONEN
+        // =====================================================
+
+        function esc(value) {
+
+            return String(value ?? "—").replace(
+                /[&<>"']/g,
+                c => ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                })[c]
+            );
+        }
+
+
+        function number(value) {
+
+            if (value == null || value === "")
+                return "—";
+
+            const n = Number(value);
+
+            if (!Number.isFinite(n))
+                return "—";
+
+            return n.toLocaleString("de-AT");
+        }
+
+
+        function percent(value) {
+
+            if (value == null)
+                return "—";
+
+            const n = Number(value);
+
+            if (!Number.isFinite(n))
+                return "—";
+
+            return n.toLocaleString("de-AT", {
+
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1
+
+            }) + " %";
+        }
+
+
+        function formatHour(hour) {
+
+            return String(hour).padStart(2, "0") + ":00";
+        }
+
+
+        // =====================================================
+        // 03 - ARTIKEL VERARBEITEN
+        // =====================================================
+
+        function splitArticles(raw) {
+
+            const values = Array.isArray(raw)
+                ? raw
+                : String(raw ?? "").split(/[,;\r\n]+/);
+
+            const result = [];
+            const used = new Set();
+
+            values.forEach(value => {
+
+                const article = String(value ?? "").trim();
+
+                if (!article || article === "—")
+                    return;
+
+                if (article.toLowerCase() === "probe")
+                    return;
+
+                const key = article.toLowerCase();
+
+                if (used.has(key))
+                    return;
+
+                used.add(key);
+                result.push(article);
+            });
+
+            return result;
+        }
+
+
+        function getLastArticles(m) {
+
+            return splitArticles(m.LetzterArtikel);
+        }
+
+
+        function getDailyArticles(m) {
+
+            // Neue vollstaendige Artikeluebersicht.
+
+            if (Array.isArray(m.ArtikelHeuteDetails)) {
+
+                return m.ArtikelHeuteDetails
+                    .filter(x => x && x.Artikel);
+            }
+
+            // Kompatibilitaet mit aelteren Datenservices.
+
+            return splitArticles(m.ArtikelHeute)
+                .map(a => ({
+                    Artikel: a,
+                    Stk: null
+                }));
+        }
+
+
+        // =====================================================
+        // 04 - EINHEITLICHE KARTENHOEHE
+        // =====================================================
+
+        function prepareArticleLayout() {
+
+            const lastMax = Math.max(
+                1,
+                ...d.Anlagen.map(
+                    m => getLastArticles(m).length
+                )
+            );
+
+            const dailyMax = Math.max(
+                1,
+                ...d.Anlagen.map(m =>
+
+                    Math.min(
+                        MAX_VISIBLE_ARTICLES,
+                        getDailyArticles(m).length
+                    )
+
+                )
+            );
+
+            document.documentElement.style.setProperty(
+                "--last-article-lines",
+                String(lastMax)
+            );
+
+            document.documentElement.style.setProperty(
+                "--daily-article-lines",
+                String(Math.ceil(dailyMax / 2))
+            );
+        }
+
+
+        function renderLastArticles(m) {
+
+            const articles = getLastArticles(m);
+
+            const info = m.LetzterArtikelInfo ||
+                "Keine Artikelbuchung vorhanden";
+
+            if (!articles.length) {
+
+                return `
+                        <div class="article-item empty"
+                             title="${esc(info)}">
+                            —
+                        </div>
+                    `;
+            }
+
+            const css = articles.length > 1
+                ? "article-item multi"
+                : "article-item";
+
+            return articles.map(a => `
+
+                    <div class="${css}"
+                         title="${esc(a + " | " + info)}">
+
+                        <span class="truncate">
+                            ${esc(a)}
+                        </span>
+
+                    </div>
+
+                `).join("");
+        }
+
+
+        // =====================================================
+        // 05 - ALLE TAGESARTIKEL DARSTELLEN
+        // =====================================================
+
+        function renderDailyArticles(m, index) {
+
+            const articles = getDailyArticles(m);
+
+            if (!articles.length) {
+
+                return `
+                        <div class="article-chip empty">
+                            —
+                        </div>
+                    `;
+            }
+
+            // Falls mehr als sechs Artikel vorhanden sind,
+            // werden fuenf Artikel und ein "+ weitere"-Chip
+            // dargestellt.
+
+            const hasMore =
+                articles.length > MAX_VISIBLE_ARTICLES;
+
+            const limit = hasMore
+                ? MAX_VISIBLE_ARTICLES - 1
+                : MAX_VISIBLE_ARTICLES;
+
+            let html = articles.slice(0, limit)
+                .map(a => `
+
+                        <button type="button"
+                                class="article-chip"
+                                data-machine="${index}"
+                                title="${esc(
+                    a.Artikel + " | " +
+                    number(a.Stk) + " Stk"
+                )}">
+
+                            ${esc(a.Artikel)}
+
+                        </button>
+
+                    `).join("");
+
+            if (hasMore) {
+
+                html += `
+
+                        <button type="button"
+                                class="article-chip more"
+                                data-machine="${index}">
+
+                            +${articles.length - limit}
+
+                        </button>
+
+                    `;
+            }
+
+            return html;
+        }
+
+
+        // =====================================================
+        // 06 - TAGES-SOLL
+        // =====================================================
+
+        function getMachineUtilization(m) {
+
+            if (m.LogFehler ||
+                m.ProduktivStunden == null)
+                return null;
+
+            const hours = Number(m.ProduktivStunden);
+
+            if (!Number.isFinite(hours))
+                return null;
+
+            return hours / SOLL_STUNDEN * 100;
+        }
+
+
+        function getTotalUtilization() {
+
+            if (!d || !d.Anlagen || !d.Anlagen.length)
+                return null;
+
+            if (d.Anlagen.some(m =>
+
+                m.LogFehler ||
+                m.ProduktivStunden == null ||
+                !Number.isFinite(Number(m.ProduktivStunden))
+
+            )) {
+
+                return null;
+            }
+
+            const hours = d.Anlagen.reduce(
+
+                (sum, m) =>
+                    sum + Number(m.ProduktivStunden),
+
+                0
+            );
+
+            return hours /
+                (d.Anlagen.length * SOLL_STUNDEN) * 100;
+        }
+
+
+        // =====================================================
+        // 07 - KPI-KARTEN
+        // =====================================================
+
+        function kpi(label, value, color) {
+
+            return `
+
+                    <div class="kpi"
+                         style="--accent:${color}">
+
+                        <div class="kpi-label"
+                             title="${esc(label)}">
+
+                            ${esc(label)}
+
+                        </div>
+
+                        <div class="kpi-value">
+
+                            ${esc(value)}
+
+                        </div>
+
+                    </div>
+
+                `;
+        }
+
+
+        // =====================================================
+        // 08 - ANLAGENKARTEN
+        // =====================================================
+
+        function renderMachine(m, index) {
+
+            const status = getStatus(m);
+
+            const utilization = getMachineUtilization(m);
+
+            const progress = Math.max(
+                0,
+                Math.min(100, utilization || 0)
+            );
+
+            const articles = getDailyArticles(m);
+
+            const zeitWarnung =
+                m.Zeitabweichung === true;
+
+            const zeitKlasse = zeitWarnung
+                ? "status-time time-warning"
+                : "status-time";
+
+            const allArticles = articles.map(a =>
+                a.Artikel + " (" + number(a.Stk) + " Stk)"
+            ).join("\n");
+
+
+            return `
+
+                    <div class="machine ${status.css}"
+                         style="--status:${status.color}">
+
+
+                        <div class="machine-top">
+
+                            <div class="machine-name">
+                                ${esc(m.Name)}
+                            </div>
+
+                            <div class="status-dot"
+                                 title="${esc(status.text)}">
+                            </div>
+
+                        </div>
+
+
+                        <div class="machine-status">
+
+                            <span class="truncate"
+                                  title="${esc(status.text)}">
+
+                                ${esc(status.text)}
+
+                            </span>
+
+                            <span class="${zeitKlasse}"
+                                  title="${zeitWarnung
+                    ? "Maschinenzeit liegt in der Zukunft"
+                    : "Letzter Maschinenstatus"
+                }">
+
+                                ${esc(m.StatusZeit || "—")}
+
+                                ${zeitWarnung ? " !" : ""}
+
+                            </span>
+
+                        </div>
+
+
+                        <div class="machine-separator"></div>
+
+
+                        <!-- Letzte Charge -->
+
+                        <div class="machine-current">
+
+                            <div class="article-heading"
+                                 title="Letzte Artikelbuchung, Abschluss nicht verifiziert">
+
+                                Zuletzt produzierte Artikel *
+
+                            </div>
+
+                            <div class="article-list">
+
+                                ${renderLastArticles(m)}
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Alle Tagesartikel -->
+
+                        <div class="daily-articles">
+
+                            <button type="button"
+                                    class="daily-header"
+                                    data-machine="${index}"
+                                    title="${esc(
+                    "Chargendetails öffnen\n" +
+                    allArticles
+                )}">
+
+                                <span class="truncate">
+                                    Artikel heute
+                                </span>
+
+                                <span class="daily-header-count">
+
+                                    ${articles.length} ↗
+
+                                </span>
+
+                            </button>
+
+                            <div class="daily-list">
+
+                                ${renderDailyArticles(m, index)}
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Rezept -->
+
+                        <div class="detail-group">
+
+                            <div class="small">
+                                Letztes Rezept
+                            </div>
+
+                            <div class="detail-value truncate"
+                                 title="${esc(
+                    m.LetztesRezept || "—"
+                )}">
+
+                                ${esc(m.LetztesRezept || "—")}
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Tages-Soll -->
+
+                        <div class="utilization-block">
+
+                            <div class="metric-row">
+
+                                <span>Tages-Soll</span>
+
+                                <b>${percent(utilization)}</b>
+
+                            </div>
+
+                            <div class="progress">
+
+                                <div class="progress-fill"
+                                     style="width:${progress}%">
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Kennzahlen -->
+
+                        <div class="machine-metrics">
+
+                            <div class="metric-row">
+
+                                <span>Stück heute</span>
+
+                                <b>${number(m.Stk)}</b>
+
+                            </div>
+
+                            <div class="metric-row machine-extra">
+
+                                <span>Chargen</span>
+
+                                <b>${number(m.Chargen)}</b>
+
+                            </div>
+
+                            <div class="metric-row machine-extra">
+
+                                <span>Produktiv</span>
+
+                                <b>${number(m.ProduktivStunden)} h</b>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                `;
+        }
+
+
+        // =====================================================
+        // 09 - CHARGENDETAILS
+        // =====================================================
+
+        function dialogStat(label, value) {
+
+            return `
+
+                    <div class="dialog-stat">
+
+                        <div class="small">
+                            ${esc(label)}
+                        </div>
+
+                        <div class="dialog-stat-value">
+                            ${esc(value)}
+                        </div>
+
+                    </div>
+
+                `;
+        }
+
+
+        function openChargeDetails(index) {
+
+            const m = d.Anlagen[index];
+
+            if (!m)
+                return;
+
+            const articles = getDailyArticles(m);
+
+            const charges = Array.isArray(m.ChargenHeute)
+                ? m.ChargenHeute
+                : [];
+
+            const positionCount = charges.reduce(
+
+                (sum, c) =>
+                    sum + (c.Positionen || []).length,
+
+                0
+            );
+
+            el("dialogTitle").textContent =
+                "Chargendetails – " + m.Name;
+
+
+            // ---------------------------------------------
+            // Vollstaendige Tagesartikel mit Stueckzahlen.
+            // ---------------------------------------------
+
+            const articleRows = articles.map(a => `
+
+                    <tr>
+
+                        <td title="${esc(a.Artikel)}">
+
+                            <b>${esc(a.Artikel)}</b>
+
+                        </td>
+
+                        <td>${number(a.Stk)}</td>
+
+                    </tr>
+
+                `).join("");
+
+
+            // ---------------------------------------------
+            // Jede Charge mit allen Artikelpositionen.
+            // Auch doppelte Artikelnummern bleiben erhalten.
+            // ---------------------------------------------
+
+            const chargeCards = charges.map(c => {
+
+                const positions =
+                    Array.isArray(c.Positionen)
+                        ? c.Positionen
+                        : [];
+
+                const rows = positions.map(p => `
+
+                        <div class="charge-position">
+
+                            <span class="position-number">
+
+                                ${esc(p.Position)}.
+
+                            </span>
+
+                            <span title="${esc(p.Artikel)}">
+
+                                <b>${esc(p.Artikel)}</b>
+
+                            </span>
+
+                            <span title="${esc(p.Auftrag || "—")}">
+
+                                ${esc(p.Auftrag || "—")}
+
+                            </span>
+
+                            <span class="position-stk">
+
+                                ${number(p.Stk)} Stk
+
+                            </span>
+
+                        </div>
+
+                    `).join("");
+
+                return `
+
+                        <div class="charge-card">
+
+                            <div class="charge-header">
+
+                                <span>
+
+                                    Charge ${esc(c.Charge || "—")}
+
+                                </span>
+
+                                <span class="small">
+
+                                    ${esc(c.Start || "—")}
+
+                                </span>
+
+                            </div>
+
+                            ${rows}
+
+                        </div>
+
+                    `;
+
+            }).join("");
+
+
+            // ---------------------------------------------
+            // Detailfenster zusammenstellen.
+            // ---------------------------------------------
+
+            el("dialogBody").innerHTML = `
+
+                    <div class="dialog-summary">
+
+                        ${dialogStat(
+                "Verschiedene Artikel",
+                number(articles.length)
+            )}
+
+                        ${dialogStat(
+                "Artikelpositionen (ohne Proben)",
+                charges.length
+                    ? number(positionCount)
+                    : "—"
+            )}
+
+                        ${dialogStat(
+                "Stück heute",
+                number(m.Stk)
+            )}
+
+                    </div>
+
+
+                    <div class="dialog-grid">
+
+
+                        <div>
+
+                            <div class="dialog-section-title">
+                                ALLE ARTIKEL HEUTE
+                            </div>
+
+                            <table class="dialog-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Artikel</th>
+                                        <th>Stück</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    ${articleRows || `
+                                        <tr>
+                                            <td colspan="2">
+                                                Keine Artikel vorhanden
+                                            </td>
+                                        </tr>
+                                    `}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+
+                        <div>
+
+                            <div class="dialog-section-title">
+
+                                CHARGEN MIT ARTIKELPOSITIONEN
+
+                            </div>
+
+                            <div class="small"
+                                 style="margin-bottom:8px">
+
+                                Position · Artikel · Auftrag · Stück
+
+                            </div>
+
+                            ${chargeCards || `
+                                <div class="info">
+
+                                    ${esc(
+                m.LetzterArtikelInfo ||
+                "Keine Chargendaten verfügbar"
+            )}
+
+                                </div>
+                            `}
+
+                            <div class="small">
+
+                                ${esc(m.LetzterArtikelInfo || "")}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            const dialog = el("chargeDialog");
+
+            if (!dialog.open)
+                dialog.showModal();
+        }
+
+
+        // Klick auf Artikeluebersicht oder Artikelchip.
+
+        el("machines").addEventListener("click", event => {
+
+            const button =
+                event.target.closest("[data-machine]");
+
+            if (!button)
+                return;
+
+            const index = Number(
+                button.dataset.machine
+            );
+
+            if (Number.isInteger(index))
+                openChargeDetails(index);
+        });
+
+
+        el("closeDialog").addEventListener("click", () => {
+
+            el("chargeDialog").close();
+        });
+
+
+        // =====================================================
+        // 10 - PRODUKTIONSVERLAUF AB 04:00 UHR
+        // =====================================================
+
+        function renderTimeline() {
+
+            const min = 4 * 3600000;
+
+            const max = Number(d.JetztMs);
+
+            if (!Number.isFinite(max) || max <= min) {
+
+                el("timeline").innerHTML = `
+
+                        <div class="info">
+
+                            Produktionsbeginn: 04:00 Uhr
+
+                        </div>
+
+                    `;
+
+                return;
+            }
+
+            const duration = max - min;
+            const hours = duration / 3600000;
+            const steps = hours > 12 ? 2 : 1;
+
+            let axis = "";
+            let gridlines = "";
+
+            for (let h = 4;
+                h <= max / 3600000;
+                h += steps) {
+
+                const pos =
+                    (h * 3600000 - min) /
+                    duration * 100;
+
+                let translate = "-50%";
+
+                if (pos < 1)
+                    translate = "0%";
+
+                if (pos > 95)
+                    translate = "-100%";
+
+                axis += `
+
+                        <span class="axis-label"
+                              style="
+                                  left:${pos}%;
+                                  transform:translateX(${translate});
+                              ">
+
+                            ${formatHour(h)}
+
+                        </span>
+
+                    `;
+
+                gridlines += `
+
+                        <div class="timeline-gridline"
+                             style="left:${pos}%">
+
+                        </div>
+
+                    `;
+            }
+
+
+            let html = `
+
+                    <div class="timeline-axis">
+
+                        <span></span>
+
+                        <div class="axis-labels">
+
+                            ${axis}
+
+                        </div>
+
+                    </div>
+
+                `;
+
+
+            d.Anlagen.forEach(m => {
+
+                const blocks = (d.Timeline || [])
+
+                    .filter(b => b.Anlage === m.Name)
+
+                    .map(b => {
+
+                        const start = Math.max(
+                            min,
+                            Number(b.StartMs)
+                        );
+
+                        const end = Math.min(
+                            max,
+                            Number(b.EndeMs)
+                        );
+
+                        if (
+                            !Number.isFinite(start) ||
+                            !Number.isFinite(end) ||
+                            end <= start
+                        ) {
+                            return "";
+                        }
+
+                        const left =
+                            (start - min) /
+                            duration * 100;
+
+                        const width =
+                            (end - start) /
+                            duration * 100;
+
+                        const css = b.Typ === "fehler"
+                            ? "error"
+                            : "productive";
+
+                        return `
+
+                                <div class="timeline-block ${css}"
+
+                                     title="${esc(b.Info)}"
+
+                                     style="
+                                         left:${left}%;
+                                         width:${width}%;
+                                     ">
+
+                                </div>
+
+                            `;
+
+                    }).join("");
+
+
+                html += `
+
+                        <div class="timeline-row">
+
+                            <div class="timeline-name">
+
+                                ${esc(m.Name)}
+
+                            </div>
+
+                            <div class="timeline-track">
+
+                                ${gridlines}
+
+                                ${blocks}
+
+                            </div>
+
+                        </div>
+
+                    `;
+            });
+
+            el("timeline").innerHTML = html;
+        }
+
+
+        // =====================================================
+        // 11 - MASCHINENMELDUNGEN
+        // =====================================================
+
+        function renderAlerts() {
+
+            const fehler = d.Anlagen.filter(
+                m => getStatus(m).code === 8
+            );
+
+            const bestaetigt = d.Anlagen.filter(
+                m => getStatus(m).code === 7
+            );
+
+            const unbekannt = d.Anlagen.filter(
+                m => !getStatus(m).known
+            );
+
+            const zeitabweichungen = d.Anlagen.filter(
+                m => m.Zeitabweichung === true
+            );
+
+            let html = "";
+
+            function addAlert(label, css, machines, formatter) {
+
+                if (!machines.length)
+                    return;
+
+                const text = machines
+                    .map(formatter)
+                    .join(", ");
+
+                html += `
+
+                        <div class="alert ${css}"
+                             title="${esc(text)}">
+
+                            ${esc(label)}: ${esc(text)}
+
+                        </div>
+
+                    `;
+            }
+
+            const nameTime = m =>
+                m.Name + " (" +
+                (m.StatusZeit || "—") + ")";
+
+
+            addAlert(
+                "Fehler",
+                "alert-error",
+                fehler,
+                nameTime
+            );
+
+            addAlert(
+                "Fehler bestätigt",
+                "alert-acknowledged",
+                bestaetigt,
+                nameTime
+            );
+
+            addAlert(
+                "Status unbekannt",
+                "alert-warning",
+                unbekannt,
+                m => {
+
+                    if (m.LogFehler)
+                        return m.Name + " (Log fehlt)";
+
+                    if (m.StatusCode == null)
+                        return m.Name;
+
+                    return m.Name +
+                        " (Code " + m.StatusCode + ")";
+                }
+            );
+
+            addAlert(
+                "Maschinenzeit voraus",
+                "alert-warning",
+                zeitabweichungen,
+                nameTime
+            );
+
+            if (!html) {
+
+                html = `
+
+                        <div class="alert alert-success">
+
+                            Kein zuletzt protokollierter Status 7 oder 8.
+
+                        </div>
+
+                    `;
+            }
+
+            el("alerts").innerHTML = html;
+        }
+
+
+        // =====================================================
+        // 12 - WASCHANLAGEN
+        // =====================================================
+
+        function washCard(name, record, count, color) {
+
+            return `
+
+                    <div class="wash-card"
+                         style="--accent:${color}">
+
+                        <div class="wash-name">
+
+                            ${esc(name)}
+
+                        </div>
+
+                        <div class="small wash-description">
+
+                            Zuletzt gewaschener Artikel
+
+                        </div>
+
+                        <div class="wash-article truncate"
+                             title="${esc(record?.Artikel || "—")}">
+
+                            ${esc(record?.Artikel || "—")}
+
+                        </div>
+
+                        <div class="wash-details">
+
+                            <div class="truncate">
+
+                                Prg.:
+                                <b>${esc(record?.Programm || "—")}</b>
+
+                            </div>
+
+                            <div class="truncate">
+
+                                Ausfahrt:
+                                <b>${esc(record?.Ausfahrt || "—")}</b>
+
+                            </div>
+
+                            <div class="truncate">
+
+                                Stück:
+                                <b>${number(record?.Stk)}</b>
+
+                            </div>
+
+                            <div class="truncate">
+
+                                Heute:
+                                <b>${number(count)}</b>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                `;
+        }
+
+
+        // =====================================================
+        // 13 - RFID-TABELLENZEILE
+        // =====================================================
+
+        function createRfidRow(r) {
+
+            const color = r.Anlage === "UCM497"
+                ? "#8bd5f7"
+                : "#a48af5";
+
+            return `
+
+                    <tr title="Auftrag: ${esc(r.Auftrag || "—")}">
+
+                        <td>${esc(r.Ausfahrt || "—")}</td>
+
+                        <td>
+                            <b>${esc(r.Artikel || "—")}</b>
+                        </td>
+
+                        <td style="color:${color}">
+                            ${esc(r.Anlage || "—")}
+                        </td>
+
+                        <td>${esc(r.Programm || "—")}</td>
+
+                        <td>${esc(r.KST || "—")}</td>
+
+                        <td>${number(r.Stk)}</td>
+
+                    </tr>
+
+                `;
+        }
+
+
+        // =====================================================
+        // 14 - RFID-TABELLE AN FENSTERHOEHE ANPASSEN
+        // =====================================================
+
+        function renderRfidRows() {
+
+            if (!d)
+                return;
+
+            const wrapper = el("rfidTableWrap");
+            const tbody = el("rfidTable");
+
+            if (!wrapper || !tbody)
+                return;
+
+            const records = d.LetzteAusfahrten || [];
+
+            if (!records.length) {
+
+                tbody.innerHTML = `
+
+                        <tr>
+
+                            <td colspan="6"
+                                style="text-align:left">
+
+                                Heute noch keine Ausfahrten erfasst.
+
+                            </td>
+
+                        </tr>
+
+                    `;
+
+                el("rfidVisibleCount").textContent =
+                    "Keine RFID-Ausfahrten";
+
+                return;
+            }
+
+            tbody.innerHTML = records
+                .map(createRfidRow)
+                .join("");
+
+            const bottom =
+                wrapper.getBoundingClientRect().bottom;
+
+            const rows = Array.from(tbody.rows);
+
+            let visible = 0;
+
+            for (const row of rows) {
+
+                if (
+                    row.getBoundingClientRect().bottom
+                    > bottom + 0.5
+                ) {
+
+                    break;
+                }
+
+                visible++;
+            }
+
+            // Nur vollstaendig sichtbare Zeilen belassen.
+
+            rows.slice(visible)
+                .forEach(row => row.remove());
+
+            el("rfidVisibleCount").textContent =
+
+                "RFID: " +
+
+                number(visible) +
+
+                " von " +
+
+                number(d.RfidAnzahl) +
+
+                " sichtbar";
+        }
+
+
+        function renderRfid() {
+
+            el("washCards").innerHTML =
+
+                washCard(
+                    "UCM497",
+                    d.LetzterUcm,
+                    d.UcmAnzahl,
+                    "#8bd5f7"
+                )
+
+                +
+
+                washCard(
+                    "Aceton",
+                    d.LetzterAceton,
+                    d.AcetonAnzahl,
+                    "#a48af5"
+                );
+
+            requestAnimationFrame(renderRfidRows);
+        }
+
+
+        // =====================================================
+        // 15 - GESAMTES DASHBOARD
+        // =====================================================
+
+        function render() {
+
+            if (!d || !Array.isArray(d.Anlagen)) {
+
+                el("datum").textContent =
+                    "Keine Produktionsdaten übergeben.";
+
+                return;
+            }
+
+            el("datum").textContent =
+
+                d.Datum +
+
+                " · Optische Beschichtung & Reinigung";
+
+
+            const anlagenMitProduktion =
+
+                d.Anlagen.filter(
+                    m => Number(m.Stk) > 0
+                ).length;
+
+
+            const aktuellProduktion =
+
+                d.Anlagen.filter(
+                    m => getStatus(m).code === 1
+                ).length;
+
+
+            const auslastung = getTotalUtilization();
+
+
+            const fehler = d.Anlagen.filter(
+                m => getStatus(m).code === 8
+            ).length;
+
+            const bestaetigt = d.Anlagen.filter(
+                m => getStatus(m).code === 7
+            ).length;
+
+            const unbekannt = d.Anlagen.filter(
+                m => !getStatus(m).known
+            ).length;
+
+
+            let stoerungsAnzeige =
+
+                number(fehler) +
+
+                " / " +
+
+                number(bestaetigt);
+
+
+            if (unbekannt === d.Anlagen.length) {
+
+                stoerungsAnzeige = "—";
+
+            }
+            else if (unbekannt > 0) {
+
+                stoerungsAnzeige += " + ?";
+            }
+
+
+            let stoerungsFarbe = "#65cfaa";
+
+            if (fehler > 0) {
+
+                stoerungsFarbe = "#df627a";
+
+            }
+            else if (bestaetigt > 0) {
+
+                stoerungsFarbe = "#f0a35e";
+
+            }
+            else if (unbekannt > 0) {
+
+                stoerungsFarbe = "#e9c66e";
+            }
+
+
+            el("kpis").innerHTML = [
+
+                kpi(
+                    "Anlagen mit Produktion",
+
+                    anlagenMitProduktion +
+                    " / " +
+                    d.Anlagen.length,
+
+                    "#65cfaa"
+                ),
+
+                kpi(
+                    "Tages-Soll erreicht (16 h)",
+
+                    percent(auslastung),
+
+                    "#8bd5f7"
+                ),
+
+                kpi(
+                    "Stück heute",
+
+                    number(d.GesamtStk),
+
+                    "#a48af5"
+                ),
+
+                kpi(
+                    "Fehler / bestätigt (letzter Status)",
+
+                    stoerungsAnzeige,
+
+                    stoerungsFarbe
+                ),
+
+                kpi(
+                    "RFID-Ausfahrten heute",
+
+                    number(d.RfidAnzahl),
+
+                    "#8bd5f7"
+                ),
+
+                kpi(
+                    "Stück laut RFID",
+
+                    number(d.RfidStk),
+
+                    "#a48af5"
+                )
+
+            ].join("");
+
+
+            el("stand").textContent =
+
+                "Produktion (letzter Status): " +
+
+                aktuellProduktion +
+
+                " / " +
+
+                d.Anlagen.length +
+
+                "   |   Stand: " +
+
+                d.Stand;
+
+
+            // Artikelbereiche vor dem Rendern vorbereiten.
+
+            prepareArticleLayout();
+
+            renderMachineLegend();
+
+
+            // Anlagenkarten aufbauen.
+
+            el("machines").innerHTML =
+
+                d.Anlagen
+                    .map(renderMachine)
+                    .join("");
+
+
+            // Untere Dashboard-Bereiche.
+
+            renderTimeline();
+
+            renderAlerts();
+
+            renderRfid();
+        }
+
+
+        // =====================================================
+        // 16 - FENSTERGROESSE UEBERWACHEN
+        // =====================================================
+
+        let resizeFrame = 0;
+
+        function scheduleResize() {
+
+            cancelAnimationFrame(resizeFrame);
+
+            resizeFrame = requestAnimationFrame(() => {
+
+                renderRfidRows();
+
+            });
+        }
+
+        window.addEventListener(
+            "resize",
+            scheduleResize
+        );
+
+        if (typeof ResizeObserver !== "undefined") {
+
+            const observer = new ResizeObserver(
+
+                scheduleResize
+
+            );
+
+            observer.observe(el("rfidTableWrap"));
+        }
+
+
+        // =====================================================
+        // 17 - DASHBOARD STARTEN
+        // =====================================================
+
+        render();
+
+    </script>
+
+</body>
+</html>

@@ -759,6 +759,30 @@ namespace VerwaltungKST1127
             }
         }
 
-        
+        // ##################################################################################################
+
+        private Form_ProductionCockpit _productionCockpit;
+
+        private void btnProductionCockpit_Click(object sender, EventArgs e)
+        {
+            // Neues Produktionscockpit erstellen.
+            _productionCockpit = new Form_ProductionCockpit();
+
+            // Zweiten Bildschirm suchen.
+            foreach (Screen screen in Screen.AllScreens)
+            {
+                if (!screen.Primary)
+                {
+                    _productionCockpit.StartPosition = FormStartPosition.Manual;
+                    _productionCockpit.Location = screen.WorkingArea.Location;
+                    _productionCockpit.Size = screen.WorkingArea.Size;
+                    break;
+                }
+            }
+
+            // Fenster maximiert und unabhängig vom Hauptfenster öffnen.
+            _productionCockpit.WindowState = FormWindowState.Maximized;
+            _productionCockpit.Show();
+        }
     }
 }
